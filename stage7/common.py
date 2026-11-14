@@ -78,32 +78,44 @@ class GNN(torch.nn.Module):
 
 
 # S = the trainer of Stages 2-6; C = CGC's own trainer (scr/utils.py model_training), with
-# validation checked every 10 epochs instead of every epoch to keep full-graph evaluation affordable.
+# validation checked every 10 epochs (S: every 5) instead of every epoch to keep full-graph evaluation affordable.
 TRAINERS = {
-    "S": dict(hidden=64, dropout=0.5, lr=0.01, wd=5e-4, epochs=200, eval_every=1, lr_drop=False),
+    "S": dict(hidden=64, dropout=0.5, lr=0.01, wd=5e-4, epochs=200, eval_every=5, lr_drop=False),
     "C": dict(hidden=256, dropout=0.8, lr=0.01, wd=5e-4, epochs=1000, eval_every=10, lr_drop=True),
 }
 
 
+def _orig_ops(data, kind):
+    """Operator and input for the original graph, cached on the data object."""
+    import fastgnn as Fg
+    cache = data.__dict__.setdefault("_fast", {})
+    if kind not in cache:
+        cache[kind] = Fg.prep(kind, data.x, data.edge_index, None)
+    return cache[kind]
+
+
 def fit(kind, trainer, x, ei, ew, y, data, seed):
     """Train on the (coarse) graph; select the epoch by validation accuracy on the original graph."""
+    import fastgnn as Fg
     h = TRAINERS[trainer]
     torch.manual_seed(seed)
-    model = GNN(kind, x.shape[1], int(data.y.max()) + 1, h["hidden"], h["dropout"])
+    model = Fg.GNN(kind, x.shape[1], int(data.y.max()) + 1, h["hidden"], h["dropout"])
     opt = torch.optim.Adam(model.parameters(), lr=h["lr"], weight_decay=h["wd"])
+    A, xs = (_orig_ops(data, kind) if x is data.x else Fg.prep(kind, x, ei, ew))
+    Ao, xo = _orig_ops(data, kind)
     idx = torch.where(y >= 0)[0]
     best = dict(val=-1.0, test=None, epoch=None)
     for epoch in range(1, h["epochs"] + 1):
         if h["lr_drop"] and epoch == h["epochs"] // 2:
             opt = torch.optim.Adam(model.parameters(), lr=h["lr"] * 0.1, weight_decay=h["wd"])
         model.train(); opt.zero_grad()
-        F.cross_entropy(model(x, ei, ew)[idx], y[idx]).backward()
+        F.cross_entropy(model(A, xs)[idx], y[idx]).backward()
         opt.step()
         if epoch % h["eval_every"]:
             continue
         model.eval()
         with torch.no_grad():
-            pred = model(data.x, data.edge_index).argmax(1)
+            pred = model(Ao, xo).argmax(1)
         val = (pred[data.val_mask] == data.y[data.val_mask]).float().mean().item()
         if val > best["val"]:
             best = dict(val=val, epoch=epoch,
@@ -111,16 +123,19 @@ def fit(kind, trainer, x, ei, ew, y, data, seed):
     return best
 
 
-def train_seconds_per_epoch(kind, x, ei, ew, y, n_cls, seed, epochs=50):
-    """Pure training cost on the (coarse) graph, without the original-graph evaluation."""
+def train_seconds_per_epoch(kind, x, ei, ew, y, n_cls, seed, epochs=20):
+    """Pure training cost on the (coarse) graph, without the original-graph evaluation;
+    includes building the graph operator once."""
+    import fastgnn as Fg
     torch.manual_seed(seed)
-    model = GNN(kind, x.shape[1], n_cls, 64, 0.5)
+    t0 = time.perf_counter()
+    A, xs = Fg.prep(kind, x, ei, ew)
+    model = Fg.GNN(kind, x.shape[1], n_cls, 64, 0.5)
     opt = torch.optim.Adam(model.parameters(), lr=0.01)
     idx = torch.where(y >= 0)[0]
-    t0 = time.perf_counter()
     for _ in range(epochs):
         model.train(); opt.zero_grad()
-        F.cross_entropy(model(x, ei, ew)[idx], y[idx]).backward()
+        F.cross_entropy(model(A, xs)[idx], y[idx]).backward()
         opt.step()
     return (time.perf_counter() - t0) / epochs
 

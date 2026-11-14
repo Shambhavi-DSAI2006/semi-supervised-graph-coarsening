@@ -27,3 +27,12 @@
   Physics is dropped and the two Amazon co-purchase graphs are added (fetched from shchur/gnn-benchmark, as Coauthor-CS was in Stage 1).
 - PubMed timing (5 labels/class): K2 coarsening to 1% 1.7 s; CGC condensation 0.6 s; trainer S 6.6 s; CGC's trainer with per-epoch evaluation 126 s. So trainer C checks validation every 10 epochs.
 - Bonsai: like CGC, it builds the condensed graph from training-set computation trees. Official code not located yet; optional.
+
+## 2026-11-14 — development run (seed 99) and Amendment 1
+
+- `run.py` was written and run on seed 99 at 5 labels/class (validation only), across all 8 datasets; all 12 methods ran without errors.
+- Too slow (Coauthor-CS ≈ 45 s per run), which led to Amendment 1:
+  - sparse GNN implementation, checked against PyG to 2·10⁻⁶;
+  - validation checked every 5 epochs for trainer S;
+  - the label-free embedding is cached, with its cost charged to every run.
+- K0/K2 coarsening on Coauthor-CS takes ≈ 20 s, mostly the PCA of Ŝ²X with 6,805 dense columns; CGC takes ≈ 5 s there. Recorded as a known cost.

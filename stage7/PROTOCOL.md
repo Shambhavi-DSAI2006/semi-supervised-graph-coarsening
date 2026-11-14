@@ -110,3 +110,13 @@ About 30 minutes of tuning and about 3 hours for the main runs, over 8 datasets 
 - Tuning on a single seed.
 
 ## Amendments
+
+### Amendment 1 (2026-11-14, after the development run on seed 99, before any evaluation-seed run)
+
+The development run (seed 99, 5 labels per class, validation accuracy only, `results/smoke.*`, not reported) showed that the compute estimate was about 5× too low. Most of the time went into full-graph evaluation with dense features (Coauthor-CS ≈ 45 s per run). Three changes, none of which alters what is computed:
+
+1. **Sparse GNN implementation** (`fastgnn.py`). GCN and GraphSAGE are written as sparse matrix products, with features kept sparse when under 20% non-zero. Checked numerically against PyG's GCNConv/SAGEConv on Cora, PubMed, Amazon-Computers, Roman-empire and a weighted random graph: max difference ≤ 2·10⁻⁶. One full-graph evaluation on Coauthor-CS drops from 168 ms to 10 ms, and on Amazon-Computers from 155 ms to 16 ms.
+2. **Trainer S checks validation every 5 epochs.** The protocol already said so; the code first had every epoch. Trainer C checks every 10, as stated.
+3. **The label-free embedding PCA₆₄(Ŝ²X)** used by K0 and K2 is computed once per dataset and seed and reused. Its measured time and memory are added to every run that reuses it, so reported coarsening costs are from-scratch costs. Validation accuracies are identical with and without the cache (checked on Citeseer).
+
+**Clarification of size F:** Loukas and SGBGC-keep use the small-component rule of Stages 2–6 (every component of ≤ 10 nodes is one super-node; 2% is applied to the large components). Their F graphs are therefore larger than K2's or K0's on graphs with many small components (Cora 129 vs 54 nodes, Citeseer 497 vs 66, Amazon-Computers 581 vs 275). This favours them. Sizes are recorded per run.
