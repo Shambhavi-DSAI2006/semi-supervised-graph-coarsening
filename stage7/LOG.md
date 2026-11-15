@@ -36,3 +36,19 @@
   - validation checked every 5 epochs for trainer S;
   - the label-free embedding is cached, with its cost charged to every run.
 - K0/K2 coarsening on Coauthor-CS takes ≈ 20 s, mostly the PCA of Ŝ²X with 6,805 dense columns; CGC takes ≈ 5 s there. Recorded as a known cost.
+
+## 2026-11-14/15 — main run and outcome
+
+- 3,168 runs (288 tuning + 2,880 main), 0 errors.
+  - Cora to PubMed (first half) ran in one process.
+  - The rest ran as two parallel single-thread workers on disjoint datasets, and Amazon-Photo was split by seeds 40–44 / 45–49. The runner is resumable, so no run was repeated or lost (all 3,168 lines parse; keys unique).
+  - The parallel workers share 2 CPUs, so the absolute times for Amazon-Computers, Roman-empire, Amazon-ratings, Amazon-Photo and late PubMed/CS are inflated for every method alike.
+- **Outcome under the pre-registered rule: STOP.** Gain K2 − CGC-tuned at size M is ≤ 0 on 6 of 8 datasets; no dataset meets the win condition; 3 datasets lose by more than 2 points with CI entirely below −2; time ratio 2.54.
+- What surprised me:
+  - CGC-tuned is strong at 1 label per class on citation graphs and CS, where I predicted it would fail.
+  - With only C super-nodes, k-means cannot isolate classes, and CGC's one-node-per-label design is exactly right at that size.
+  - The few-label weakness of condensation is not accuracy at equal size. It is that it **cannot grow**: at 2% of nodes, K2 beats CGC's largest graph by 7–27 points on Cora (1 label/class), Amazon-Photo and Amazon-Computers, and matches the full graph at 1 label/class on six graphs.
+  - CGC also breaks on the Amazon co-purchase graphs.
+- These last points are exploratory (same seeds). The honest framing for Stage 8: compare at equal *training cost* or memory, not equal node count, on fresh seeds. Two things K2 lacks for generality:
+  - robustness to heterophily (Roman-empire: label propagation hurts by 6–9 points);
+  - a cheaper embedding on wide-feature graphs (CS).

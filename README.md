@@ -20,8 +20,8 @@ Real graphs are usually labelled sparsely; standard semi-supervised benchmarks g
 | 4. Label separation | Test one method component: never merge training nodes of different classes | Done: **go**, modest evidence - [`stage4/`](stage4/) |
 | 5. General wrapper | Test label protection as a plug-in for any coarsening method | Done: **inconclusive, not general** - [`stage5/`](stage5/) |
 | 6. Label-guided k-means | Test whether few labels improve feature k-means coarsening | Done: **inconclusive** (helps PubMed only) - [`stage6/`](stage6/) |
-| 7. Baseline gap | Compare against CGC, LAGC, SCAL, SGBGC, Bonsai at very few labels and on large graphs | Next |
-| 8. Method and evaluation | Build and fully evaluate the method in the gap found | Planned |
+| 7. Baseline gap | Compare with condensation (CGC) at 1-20 labels per class on 8 graphs | Done: **stop** at equal size; exploratory size advantage - [`stage7/`](stage7/) |
+| 8. Method and evaluation | Re-target on equal training cost; fix heterophily; confirm on fresh seeds | Planned |
 
 ## Stage 1 at a glance
 
@@ -47,6 +47,10 @@ Pre-registered test of a general "label protection" wrapper (split super-nodes t
 
 Pre-registered test of label guidance for feature k-means coarsening. Label-propagation features helped on PubMed (+2.0 points, matching the full graph at 1-2% of nodes) but not clearly on Cora or Citeseer. A literature check during this stage found closely related published methods (LAGC, CGC, Bonsai), which are now required baselines. Details: [`stage6/README.md`](stage6/README.md).
 
+## Stage 7 at a glance
+
+Pre-registered comparison with CGC (WWW 2025, official code, tuned) on 8 graphs (citation, co-author, co-purchase, heterophilous) at 1, 5 and 20 labels per class. When both small graphs have as many nodes as there are labels, CGC is as good or better on 6 of 8 graphs and 2.5x faster, so the rule says **stop** for that question. Exploratory: CGC cannot build more nodes than labels, and at 2% of nodes our label-guided k-means matches the full graph at 1 label per class on six graphs and beats CGC's largest graph by 7-27 points on three; it fails on heterophilous Roman-empire. Details: [`stage7/README.md`](stage7/README.md).
+
 ## Repository layout
 
 - **reproduction/**: Stage 1, the SGBGC reproduction (scripts, raw results, tables, figures)
@@ -55,6 +59,7 @@ Pre-registered test of label guidance for feature k-means coarsening. Label-prop
 - **stage4/**: Stage 4, the label-separation test (protocol, log, code, results)
 - **stage5/**: Stage 5, the general label-protection wrapper test (protocol, log, code, results)
 - **stage6/**: Stage 6, the label-guided k-means test (protocol, log, code, results)
+- **stage7/**: Stage 7, the comparison with condensation (CGC) at very few labels (protocol, log, code, results)
 
 ## Key references
 

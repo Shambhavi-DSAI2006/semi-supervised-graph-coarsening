@@ -116,7 +116,7 @@ def main():
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
-    torch.set_num_threads(2)
+    torch.set_num_threads(int(os.environ.get("THREADS", "2")))
     os.makedirs("results", exist_ok=True)
     out = a.out or os.path.join("results", "smoke.jsonl" if a.smoke else "results.jsonl")
     if a.smoke:
