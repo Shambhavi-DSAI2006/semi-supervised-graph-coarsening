@@ -29,3 +29,5 @@ stage6/dataset
 stage7/dataset
 stage7/results/smoke.jsonl
 stage6/results/smoke.jsonl
+stage2b/dataset
+stage2b/results/smoke*.jsonl
