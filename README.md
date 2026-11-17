@@ -47,6 +47,10 @@ Pre-registered test of a general "label protection" wrapper (split super-nodes t
 
 Pre-registered test of label guidance for feature k-means coarsening. Label-propagation features helped on PubMed (+2.0 points, matching the full graph at 1-2% of nodes) but not clearly on Cora or Citeseer. A literature check during this stage found closely related published methods (LAGC, CGC, Bonsai), which are now required baselines. Details: [`stage6/README.md`](stage6/README.md).
 
+## Stage 2b at a glance
+
+Stage 2's finding (keeping unlabelled nodes improves SGBGC: Cora +7.2, Citeseer +4.2) was repeated on five graphs the SGBGC paper never used. It does **not** generalise: on Amazon-Photo, Amazon-Computers, WikiCS and Roman-empire, keeping the nodes *hurts* by 6-19 points. SGBGC's distance-only grouping breaks on dense and heterophilous graphs, while SGBGC as released (labelled nodes only) is a strong baseline. Details: [`stage2b/README.md`](stage2b/README.md).
+
 ## Stage 7 at a glance
 
 Pre-registered comparison with CGC (WWW 2025, official code, tuned) on 8 graphs (citation, co-author, co-purchase, heterophilous) at 1, 5 and 20 labels per class. When both small graphs have as many nodes as there are labels, CGC is as good or better on 6 of 8 graphs and 2.5x faster, so the rule says **stop** for that question. Exploratory: CGC cannot build more nodes than labels, and at 2% of nodes our label-guided k-means matches the full graph at 1 label per class on six graphs and beats CGC's largest graph by 7-27 points on three; it fails on heterophilous Roman-empire. Details: [`stage7/README.md`](stage7/README.md).
@@ -59,6 +63,7 @@ Pre-registered comparison with CGC (WWW 2025, official code, tuned) on 8 graphs 
 - **stage4/**: Stage 4, the label-separation test (protocol, log, code, results)
 - **stage5/**: Stage 5, the general label-protection wrapper test (protocol, log, code, results)
 - **stage6/**: Stage 6, the label-guided k-means test (protocol, log, code, results)
+- **stage2b/**: Stage 2b, the keep-unlabelled test on five datasets not in the SGBGC paper
 - **stage7/**: Stage 7, the comparison with condensation (CGC) at very few labels (protocol, log, code, results)
 
 ## Key references

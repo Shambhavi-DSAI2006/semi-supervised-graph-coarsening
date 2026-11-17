@@ -1,0 +1,51 @@
+[
+ {
+  "dataset": "cora",
+  "avg_degree": 3.9,
+  "edge_homophily": 0.81,
+  "purity_30": 0.872,
+  "purity_10": 0.799
+ },
+ {
+  "dataset": "citeseer",
+  "avg_degree": 2.7,
+  "edge_homophily": 0.74,
+  "purity_30": 0.828,
+  "purity_10": 0.782
+ },
+ {
+  "dataset": "photo",
+  "avg_degree": 31.1,
+  "edge_homophily": 0.83,
+  "purity_30": 0.872,
+  "purity_10": 0.807
+ },
+ {
+  "dataset": "computers",
+  "avg_degree": 35.8,
+  "edge_homophily": 0.78,
+  "purity_30": 0.828,
+  "purity_10": 0.69
+ },
+ {
+  "dataset": "wikics",
+  "avg_degree": 36.9,
+  "edge_homophily": 0.65,
+  "purity_30": 0.757,
+  "purity_10": 0.573
+ },
+ {
+  "dataset": "roman_empire",
+  "avg_degree": 2.9,
+  "edge_homophily": 0.05,
+  "purity_30": 0.373,
+  "purity_10": 0.241
+ },
+ {
+  "dataset": "amazon_ratings",
+  "avg_degree": 7.6,
+  "edge_homophily": 0.38,
+  "purity_30": 0.658,
+  "purity_10": 0.539
+ }
+]
