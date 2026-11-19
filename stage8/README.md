@@ -36,13 +36,13 @@ The supervisor's eigenspace idea (block power iteration, no Laplacian eigendecom
 - **vs Loukas/SCAL:** better on all 8 informative graphs, by 3–33 points.
 - **vs SGBGC:** better on 6 of 8. Worse on WikiCS (−3.6) and Roman-empire (−3.1), where SGBGC (labelled nodes only) is a strong baseline.
 - **vs the full graph:** within ±1.3 on the citation graphs, Coauthor-CS and Roman-empire; below it on the dense Amazon/WikiCS graphs (−2 to −7) while using 2% of the nodes.
-- **At 1 label per class:** level with K0 on citation graphs; ahead on Coauthor-CS, Amazon, WikiCS and Roman-empire (+3 to +8; CIs include 0 except Roman-empire).
+- **At 1 label per class:** level with K0 on citation graphs; ahead on Coauthor-CS, Amazon, WikiCS and Roman-empire (+3 to +8, all with CIs above 0).
 
 ## Cost (median coarsening time)
 
 - **Coauthor-CS:** LAC 5.3 s vs K0 15.1 s, Loukas 13.3 s, SGBGC 9.0 s.
 - **Cora / Citeseer:** LAC 0.2–0.3 s vs K0 0.4–1.2 s.
-- **Other graphs:** LAC is 1.4–2× slower than K0 (1–6 s), but 3–20× faster than Loukas and SGBGC on the dense graphs.
+- **Other graphs:** LAC is 1.2–2× slower than K0 (1–6 s), but 9–22× faster than Loukas and SGBGC on the dense graphs.
 - **Median over datasets:** LAC/K0 = 1.20.
 
 **Peak memory:** measured as growth of process memory. This was unreliable in one long-running process: about half of all runs show 0 MB. Where it registered on the widest graph (Coauthor-CS), LAC used 952 MB vs K0's 2,856 MB. On Amazon/WikiCS, LAC used more than K0. The memory condition of the rule is therefore not meaningfully tested.
