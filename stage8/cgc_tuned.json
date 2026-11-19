@@ -1,0 +1,218 @@
+{
+"cora|1": [
+{
+"alpha": 7,
+"adj_T": 0.8,
+"tau": 1,
+"aug_ratio": 0.5
+},
+"C"
+],
+"cora|5": [
+{
+"alpha": 7,
+"adj_T": 0.9,
+"tau": 1,
+"aug_ratio": 0.5
+},
+"C"
+],
+"cora|20": [
+{
+"alpha": 1,
+"adj_T": 0.8,
+"tau": 1,
+"aug_ratio": 0.5
+},
+"S"
+],
+"citeseer|1": [
+{
+"alpha": 1,
+"adj_T": 0.8,
+"tau": 1,
+"aug_ratio": 0.5
+},
+"S"
+],
+"citeseer|5": [
+{
+"alpha": 1,
+"adj_T": 0.8,
+"tau": 1,
+"aug_ratio": 0.5
+},
+"C"
+],
+"citeseer|20": [
+{
+"alpha": 1,
+"adj_T": 0.95,
+"tau": 1,
+"aug_ratio": 0.5
+},
+"C"
+],
+"pubmed|1": [
+{
+"alpha": 1,
+"adj_T": 0.8,
+"tau": 1,
+"aug_ratio": 0.5
+},
+"C"
+],
+"pubmed|5": [
+{
+"alpha": 1,
+"adj_T": 0.95,
+"tau": 1,
+"aug_ratio": 0.5
+},
+"C"
+],
+"pubmed|20": [
+{
+"alpha": 1,
+"adj_T": 0.8,
+"tau": 1,
+"aug_ratio": 0.5
+},
+"S"
+],
+"computers|1": [
+{
+"alpha": 7,
+"adj_T": 0.95,
+"tau": 1,
+"aug_ratio": 0.5
+},
+"C"
+],
+"computers|5": [
+{
+"alpha": 1,
+"adj_T": 0.95,
+"tau": 1,
+"aug_ratio": 0.5
+},
+"C"
+],
+"computers|20": [
+{
+"alpha": 1,
+"adj_T": 0.95,
+"tau": 1,
+"aug_ratio": 0.5
+},
+"C"
+],
+"cs|1": [
+{
+"alpha": 1,
+"adj_T": 0.8,
+"tau": 1,
+"aug_ratio": 0.5
+},
+"C"
+],
+"cs|5": [
+{
+"alpha": 1,
+"adj_T": 0.95,
+"tau": 1,
+"aug_ratio": 0.5
+},
+"C"
+],
+"cs|20": [
+{
+"alpha": 1,
+"adj_T": 0.9,
+"tau": 1,
+"aug_ratio": 0.5
+},
+"C"
+],
+"roman_empire|1": [
+{
+"alpha": 7,
+"adj_T": 0.9,
+"tau": 1,
+"aug_ratio": 0.5
+},
+"C"
+],
+"roman_empire|5": [
+{
+"alpha": 1,
+"adj_T": 0.95,
+"tau": 1,
+"aug_ratio": 0.5
+},
+"C"
+],
+"roman_empire|20": [
+{
+"alpha": 1,
+"adj_T": 0.95,
+"tau": 1,
+"aug_ratio": 0.5
+},
+"C"
+],
+"amazon_ratings|1": [
+{
+"alpha": 7,
+"adj_T": 0.8,
+"tau": 1,
+"aug_ratio": 0.5
+},
+"C"
+],
+"amazon_ratings|5": [
+{
+"alpha": 7,
+"adj_T": 0.95,
+"tau": 1,
+"aug_ratio": 0.5
+},
+"C"
+],
+"amazon_ratings|20": [
+{
+"alpha": 1,
+"adj_T": 0.9,
+"tau": 1,
+"aug_ratio": 0.5
+},
+"C"
+],
+"photo|1": [
+{
+"alpha": 1,
+"adj_T": 0.95,
+"tau": 1,
+"aug_ratio": 0.5
+},
+"C"
+],
+"photo|5": [
+{
+"alpha": 1,
+"adj_T": 0.95,
+"tau": 1,
+"aug_ratio": 0.5
+},
+"S"
+],
+"photo|20": [
+{
+"alpha": 1,
+"adj_T": 0.95,
+"tau": 1,
+"aug_ratio": 0.5
+},
+"C"
+]
+}
