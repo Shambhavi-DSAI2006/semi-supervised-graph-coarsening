@@ -47,6 +47,10 @@ Pre-registered test of a general "label protection" wrapper (split super-nodes t
 
 Pre-registered test of label guidance for feature k-means coarsening. Label-propagation features helped on PubMed (+2.0 points, matching the full graph at 1-2% of nodes) but not clearly on Cora or Citeseer. A literature check during this stage found closely related published methods (LAGC, CGC, Bonsai), which are now required baselines. Details: [`stage6/README.md`](stage6/README.md).
 
+## Stage 8 at a glance
+
+LAC, a general few-label coarsening method, was frozen on development seeds and tested on 9 graphs (sparse, dense, heterophilous), 1/5/20 labels per class, 10 fresh seeds. It has six parts: SVD features, neighbour-based edge weights, separate scales chosen by the labels, seeded k-means anchors, and sparsified super-edges. It beats the best label-free method (feature k-means) clearly on 5 of 8 informative graphs (+2.5 to +16 points, all dense or heterophilous) and is level on citation graphs. The pre-registered rule needed 6 of 8, so the outcome is **inconclusive**. It is weaker under label noise. Details: [`stage8/README.md`](stage8/README.md).
+
 ## Stage 2b at a glance
 
 Stage 2's finding (keeping unlabelled nodes improves SGBGC: Cora +7.2, Citeseer +4.2) was repeated on five graphs the SGBGC paper never used. It does **not** generalise: on Amazon-Photo, Amazon-Computers, WikiCS and Roman-empire, keeping the nodes *hurts* by 6-19 points. SGBGC's distance-only grouping breaks on dense and heterophilous graphs, while SGBGC as released (labelled nodes only) is a strong baseline. Details: [`stage2b/README.md`](stage2b/README.md).
@@ -63,6 +67,7 @@ Pre-registered comparison with CGC (WWW 2025, official code, tuned) on 8 graphs 
 - **stage4/**: Stage 4, the label-separation test (protocol, log, code, results)
 - **stage5/**: Stage 5, the general label-protection wrapper test (protocol, log, code, results)
 - **stage6/**: Stage 6, the label-guided k-means test (protocol, log, code, results)
+- **stage8/**: Stage 8, the LAC method and its evaluation
 - **stage2b/**: Stage 2b, the keep-unlabelled test on five datasets not in the SGBGC paper
 - **stage7/**: Stage 7, the comparison with condensation (CGC) at very few labels (protocol, log, code, results)
 

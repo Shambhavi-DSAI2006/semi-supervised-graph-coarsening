@@ -71,3 +71,9 @@ Gain = LAC − K0, paired per seed, averaged over 5 and 20 labels per class and 
 4. With GraphSAGE it beats the full graph on Roman-empire.
 
 ## Amendments
+
+### Amendment 1 (during the run, while testing the analysis script on partial results)
+
+K0 (and K2) reuse a cached feature embedding within a seed, as in Stage 7. The Stage 8 runner, unlike Stage 7's, does not add the cached cost back. So K0's time and memory are only complete in its first run per seed (1 label per class, GCN), and near zero afterwards.
+
+The analysis therefore measures K0's time and memory from those first runs. K2's cost cannot be separated and is not reported. Accuracies are unaffected. Disclosure: the partial check had shown LAC 105 MB vs K0 0 MB (median), which is how the problem was noticed.
