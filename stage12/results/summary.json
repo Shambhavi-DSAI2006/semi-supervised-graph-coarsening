@@ -1,0 +1,96 @@
+{
+ "informative": [
+  "cora",
+  "citeseer",
+  "pubmed",
+  "cs",
+  "physics",
+  "photo",
+  "wikics"
+ ],
+ "n_main": 3158,
+ "n_errors": 0,
+ "n_noise": 0,
+ "n_dsens": 0,
+ "n_cost": 0,
+ "H1": false,
+ "H2": false,
+ "H2_wins": 3,
+ "H2_need": 5,
+ "verdict": "NOT SUPPORTED",
+ "gain": {
+  "cora": {
+   "mean": 1.057499920328457,
+   "ci": 2.004482187795836
+  },
+  "citeseer": {
+   "mean": 1.8975000083446496,
+   "ci": 1.9269137843166455
+  },
+  "pubmed": {
+   "mean": 0.11833337446053775,
+   "ci": 1.2672476483049073
+  },
+  "cs": {
+   "mean": 4.825000067551931,
+   "ci": 1.1482012602402574
+  },
+  "physics": {
+   "mean": 1.133333146572113,
+   "ci": 9.317870800224524
+  },
+  "photo": {
+   "mean": 12.094166638950508,
+   "ci": 2.5772744204042355
+  },
+  "wikics": {
+   "mean": 6.535416779418787,
+   "ci": 4.855625492591657
+  }
+ },
+ "H3": {
+  "K2": false,
+  "sgbgc": true,
+  "loukas": true
+ },
+ "base_wins": {
+  "K2": [
+   3,
+   7,
+   0
+  ],
+  "sgbgc": [
+   5,
+   7,
+   0
+  ],
+  "loukas": [
+   6,
+   7,
+   0
+  ],
+  "LAC": [
+   1,
+   7,
+   0
+  ],
+  "CGC": [
+   2,
+   5,
+   1
+  ],
+  "LAGC": [
+   2,
+   2,
+   0
+  ]
+ },
+ "H5": null,
+ "H6": null,
+ "H6_mem_ok": null,
+ "H6_time": [
+  0,
+  0
+ ],
+ "lagc_pubmed": null
+}
