@@ -1,0 +1,17 @@
+\begin{table}[t]\centering\small\setlength{\tabcolsep}{4pt}
+\caption{Coarsening cost: median time (s) / peak extra memory (MB), each run in a fresh process (one thread, 5 labels per class, both sizes, seeds 110--112). K0 here is the float32 version; the original float64 K0 does not fit in 7\,GB on Coauthor-Physics.}\label{tab:cost}
+\begin{tabular}{lcccccc}\toprule
+ & K0 & \LAMC{} & LAC & SGBGC & Loukas & LAGC \\\midrule
+Cora & 0.3 / 39 & 0.4 / 40 & 0.2 / 54 & 0.5 / 60 & 1.5 / 82 & 0.8 / 156 \\
+Citeseer & 0.7 / 152 & 0.7 / 48 & 0.4 / 159 & 0.4 / 124 & 1.5 / 162 & 2.4 / 370 \\
+PubMed & 1.8 / 159 & 5.0 / 215 & 2.5 / 269 & 2.7 / 138 & 12.1 / 187 & 68.2 / 4,450 \\
+Coauthor-CS & 9.0 / 985 & 6.5 / 230 & 3.9 / 1,141 & 9.8 / 1,044 & 13.7 / 1,051 & -- \\
+Coauthor-Physics & 29.8 / 2,279 & 21.3 / 423 & 14.3 / 2,538 & 17.4 / 2,277 & 40.6 / 2,379 & -- \\
+Amazon-Photo & 0.7 / 80 & 3.2 / 116 & 0.9 / 251 & 5.9 / 104 & 11.3 / 151 & -- \\
+Amazon-Computers & 1.5 / 106 & 6.9 / 263 & 2.1 / 535 & 28.1 / 193 & 30.5 / 449 & -- \\
+WikiCS & 0.8 / 49 & 3.3 / 158 & 1.4 / 459 & 28.3 / 173 & 21.8 / 395 & -- \\
+Roman-empire & 2.0 / 67 & 5.4 / 262 & 2.5 / 210 & 5.2 / 201 & 12.7 / 142 & -- \\
+Amazon-ratings & 2.3 / 75 & 6.8 / 270 & 3.2 / 239 & 4.2 / 137 & 13.8 / 160 & -- \\
+Squirrel-filtered & 0.4 / 39 & 0.4 / 26 & 0.2 / 98 & 1.2 / 58 & 5.9 / 89 & -- \\
+Actor & 0.6 / 58 & 1.0 / 67 & 0.5 / 82 & 3.0 / 78 & 4.8 / 103 & -- \\
+\bottomrule\end{tabular}\end{table}

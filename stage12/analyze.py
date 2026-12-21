@@ -189,13 +189,16 @@ if a.report:
     wins_txt = ", ".join(f"{NAME[d]} {ci(g1[d])[0]:+.1f}" for d in sorted(INF, key=lambda d: -ci(g1[d])[0]) if ci(g1[d])[0] - ci(g1[d])[1] > 0)
     ahead = sum(ci(g1[d])[0] > 0 for d in INF)
     lp = summ.get("lagc_pubmed")
-    if lp and "error" not in lp: lagc_txt = f"A single LAGC coarsening of PubMed ($n=19{{,}}717$, 2\\%) took {lp['seconds']/60:.1f} minutes and {lp['peak_extra_mb']/1024:.1f}\\,GB in our environment (one thread), so the full grid (60 runs per dataset) was infeasible beyond Cora and Citeseer."
+    if lp and "error" not in lp:
+        _o=[cmed[('pubmed',m)][1] for m in ['K0-f32','LAMC','LAC','sgbgc','loukas'] if ('pubmed',m) in cmed]
+        lagc_lo, lagc_hi = lp['peak_extra_mb']/max(_o), lp['peak_extra_mb']/min(_o)
+    if lp and "error" not in lp: lagc_txt = f"A single LAGC coarsening of PubMed ($n=19{{,}}717$, 2\\%) took {lp['seconds']/60:.1f} minutes and {lp['peak_extra_mb']/1024:.1f}\\,GB of extra memory (one thread), {lagc_lo:.0f}--{lagc_hi:.0f}$\\times$ the memory of the other methods on PubMed. Its dense $n\\times n$ matrices grow quadratically, so graphs much above 20{{,}}000 nodes (Coauthor-Physics has 34{{,}}493) would not fit in our 7\\,GB; the pre-registered accuracy grid covered Cora and Citeseer only."
     elif lp: lagc_txt = f"A single LAGC coarsening of PubMed ($n=19{{,}}717$, 2\\%) did not complete in our environment ({lp['error']}), so LAGC was run on Cora and Citeseer only."
     else: lagc_txt = "LAGC was therefore run on Cora and Citeseer only."
     W("macros", f"\\newcommand{{\\NRUNS}}{{{n_all:,}}}\n\\newcommand{{\\MAINRESULT}}{{is ahead of K0, the strongest label-free method, on {ahead} of the {ninf} informative datasets, significantly on {h2_n}, and significantly worse on {len(sig_neg)}.}}\n\\newcommand{{\\LAGCPUBMED}}{{{lagc_txt}}}")
     W("discussion_text", f"Across {ninf} informative graphs of every type and fresh seeds, \\LAMC{{}} was ahead of the strongest label-free coarsening on {ahead} and significantly ahead on {h2_n}; the pre-registered verdict was {verdict.lower()}. "
       "The gains are large where label-free coarsening is weakest (dense co-purchase graphs, WikiCS and heterophilous Roman-empire) and small on sparse citation graphs, where K0 is already close to the full graph. "
-      "Every supervised coarsening method we tested that assumes plentiful labels (SGBGC, LAGC) falls far behind in the few-label regime.")
+      "Supervised coarsening methods designed for plentiful labels fall behind when labels are few: SGBGC on 7 of 9 informative graphs and LAGC by 14--31 points on both graphs where it fits.")
     # datasets table
     rows = []
     import torch
@@ -204,7 +207,7 @@ if a.report:
         ei = b.edge_index; hom = float((b.y[ei[0]] == b.y[ei[1]]).float().mean())
         dens = float(torch.count_nonzero(b.x)) / b.x.numel()
         rows.append(f"{NAME[d]} & {TYPE[d]} & {n:,} & {m:,} & {F:,} & {Cn} & {hom:.2f} & {dens*100:.1f}\\% & {maj.get(d, float('nan')):.1f} & {full20.get(d, float('nan')):.1f}{'' if d in INF else '$^\\dagger$'} \\\\")
-    W("datasets", "\\begin{table}[t]\\centering\\small\\setlength{\\tabcolsep}{3.5pt}\n\\caption{Datasets. $h$: share of edges joining same-class nodes. Density: share of non-zero features. Majority / full: accuracy (\\%) of always guessing the majority test class / of a GCN on the full graph with 20 labels per class (Stage 12 seeds). $^\\dagger$Uninformative (full graph less than 10 points above majority).}\\label{tab:data}\n\\begin{tabular}{llrrrrrrrr}\\toprule\nDataset & Type & Nodes & Edges & Features & Classes & $h$ & Density & Majority & Full \\\\\\midrule\n" + "\n".join(rows) + "\n\\bottomrule\\end{tabular}\\end{table}")
+    W("datasets", "\\begin{table}[t]\\centering\\small\\setlength{\\tabcolsep}{3.5pt}\n\\caption{Datasets. $h$: share of edges joining same-class nodes. Density: share of non-zero features. Majority / full: accuracy (\\%) of always guessing the majority test class / of a GCN on the full graph with 20 labels per class (Stage 12 seeds). $^\\dagger$Uninformative (full graph less than 10 points above majority).}\\label{tab:data}\n\\fitbox{\\begin{tabular}{llrrrrrrrr}\\toprule\nDataset & Type & Nodes & Edges & Features & Classes & $h$ & Density & Majority & Full \\\\\\midrule\n" + "\n".join(rows) + "\n\\bottomrule\\end{tabular}}\\end{table}")
     # main table: per dataset x labels (mean over sizes and GNNs) + overall
     rows = []
     for d in DS:
@@ -215,7 +218,7 @@ if a.report:
         k0 = np.mean(list(per_seed(A, d, "K0", CELLS).values())) if per_seed(A, d, "K0", CELLS) else float("nan")
         lm = np.mean(list(per_seed(A, d, "LAMC", CELLS).values())) if per_seed(A, d, "LAMC", CELLS) else float("nan")
         rows.append(f"{NAME[d]}{'' if d in INF else '$^\\dagger$'} & {k0:.1f} & {lm:.1f} & " + " & ".join(cells) + f" & {fmt(m, h, bold=hb)} & {ph[d]:.2g} \\\\")
-    W("main", "\\begin{table}[t]\\centering\\small\\setlength{\\tabcolsep}{4pt}\n\\caption{Main result (Stage 12, seeds 110--119). Accuracy (\\%) of K0 and \\LAMC{} averaged over sizes $\\{2\\%,0.5\\%\\}$, labels $\\{1,5,20\\}$ and GCN + GraphSAGE; gain \\LAMC{} $-$ K0 per label budget and overall, with 95\\% CI over 10 paired seeds; bold: CI above 0; Holm-adjusted $t$-test $p$ for the overall gain. $^\\dagger$Uninformative.}\\label{tab:main}\n\\begin{tabular}{lrr cccc r}\\toprule\n & K0 & \\LAMC{} & 1 label/class & 5 labels/class & 20 labels/class & Overall & Holm $p$ \\\\\\midrule\n" + "\n".join(rows) + "\n\\bottomrule\\end{tabular}\\end{table}")
+    W("main", "\\begin{table}[t]\\centering\\small\\setlength{\\tabcolsep}{4pt}\n\\caption{Main result (Stage 12, seeds 110--119). Accuracy (\\%) of K0 and \\LAMC{} averaged over sizes $\\{2\\%,0.5\\%\\}$, labels $\\{1,5,20\\}$ and GCN + GraphSAGE; gain \\LAMC{} $-$ K0 per label budget and overall, with 95\\% CI over 10 paired seeds; bold: CI above 0; Holm-adjusted $t$-test $p$ for the overall gain. $^\\dagger$Uninformative.}\\label{tab:main}\n\\fitbox{\\begin{tabular}{lrr cccc r}\\toprule\n & K0 & \\LAMC{} & 1 label/class & 5 labels/class & 20 labels/class & Overall & Holm $p$ \\\\\\midrule\n" + "\n".join(rows) + "\n\\bottomrule\\end{tabular}}\\end{table}")
     # forest figure
     import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
     plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 8.5, "axes.spines.top": False, "axes.spines.right": False, "pdf.fonttype": 42})
@@ -243,7 +246,7 @@ if a.report:
             if (d, b) in bres: m, h = bres[(d, b)]; cells.append(fmt(m, h, bold=(m - h > 0) and d in INF))
             else: cells.append("--")
         rows.append(f"{NAME[d]}{'' if d in INF else '$^\\dagger$'} & " + " & ".join(cells) + " \\\\")
-    W("baselines", "\\begin{table}[t]\\centering\\small\\setlength{\\tabcolsep}{3pt}\n\\caption{\\LAMC{} minus each method (GCN; mean over sizes and labels; 95\\% CI over 10 paired seeds; bold: \\LAMC{} significantly better). CGC's graph has one node per label, so it does not depend on the size setting. LAGC is run where its dense $n\\times n$ updates fit (Appendix~\\ref{app:lagc}). Full: the GCN trained on the whole graph with the same labels. $^\\dagger$Uninformative.}\\label{tab:base}\n\\begin{tabular}{lccccccc}\\toprule\n & K2 & SGBGC & Loukas & CGC & LAGC & LAC & Full graph \\\\\\midrule\n" + "\n".join(rows) + "\n\\bottomrule\\end{tabular}\\end{table}")
+    W("baselines", "\\begin{table}[t]\\centering\\small\\setlength{\\tabcolsep}{3pt}\n\\caption{\\LAMC{} minus each method (GCN; mean over sizes and labels; 95\\% CI over 10 paired seeds; bold: \\LAMC{} significantly better). CGC's graph has one node per label, so it does not depend on the size setting. LAGC was run on Cora and Citeseer only (Appendix~\\ref{app:lagc}). Full: the GCN trained on the whole graph with the same labels. $^\\dagger$Uninformative.}\\label{tab:base}\n\\resizebox{\\linewidth}{!}{\\begin{tabular}{lccccccc}\\toprule\n & K2 & SGBGC & Loukas & CGC & LAGC & LAC & Full graph \\\\\\midrule\n" + "\n".join(rows) + "\n\\bottomrule\\end{tabular}}\\end{table}")
     def wl(b): return f"{bwin[b]} of {nb[b]}" + (f" (significantly worse on {bneg[b]})" if bneg[b] else "")
     W("baselines_text", f"Table~\\ref{{tab:base}} compares {LM} with every other method on GCN. Counting informative datasets where {LM} is significantly better: K2 {wl('K2')}, SGBGC {wl('sgbgc')}, Loukas {wl('loukas')}, CGC {wl('CGC')}, LAGC {wl('LAGC')} and LAC {wl('LAC')}. "
       f"H3 (more than half for each of K2, SGBGC and Loukas) {'holds' if all(h3.values()) else 'fails for ' + ', '.join({'K2':'K2','sgbgc':'SGBGC','loukas':'Loukas'}[b] for b, v in h3.items() if not v)}.")
@@ -270,26 +273,32 @@ if a.report:
         mem_txt = ", ".join(f"{NAME[d]} {cmed[(d,'LAMC')][1]:,.0f} vs {cmed[(d,'K0-f32')][1]:,.0f}\\,MB" for d in ("cs", "physics") if (d, "LAMC") in cmed and (d, "K0-f32") in cmed)
         slow = [ratio(d, 0) for d in cds]
         W("cost_text", f"Table~\\ref{{tab:cost}} reports cost measured in isolated processes. Matching Proposition~\\ref{{prop:cost}}, {LM} is lighter than K0 on the wide-feature graphs ({mem_txt}) and on {len(lighter)} of {len(cds)} datasets overall, "
-          f"but heavier on {', '.join(NAME[d] for d in heavier) if heavier else 'none'}, where features are few and dense. Its time is within $1.5\\times$ that of K0 on {time_n} of {len(cds)} datasets. "
-          f"H6 {'holds' if h6 else 'fails'}. {LM} remains faster than SGBGC and Loukas on most large graphs.")
+          f"but heavier, by up to {max(1/ratio(d,1) for d in heavier):.1f}$\\times$, on {', '.join(NAME[d] for d in heavier) if heavier else 'none'}, where the four views cost more than one dense smoothed matrix. Its time is within $1.5\\times$ that of K0 on {time_n} of {len(cds)} datasets and at most {max(1/r for r in slow):.1f}$\\times$ slower. "
+          f"H6 therefore {'holds' if h6 else 'fails'}. {LM} is faster than Loukas on {sum(cmed[(d,'LAMC')][0] < cmed[(d,'loukas')][0] for d in cds)} of {len(cds)} datasets and than SGBGC on {sum(cmed[(d,'LAMC')][0] < cmed[(d,'sgbgc')][0] for d in cds)}.")
     else: W("cost_text", "(cost runs pending)")
     # dsens
     if dres:
         dparts = "; ".join(f"{NAME[d]}: $d{{=}}32$ {dres[(d,32)][0]:+.1f} $\\pm$ {dres[(d,32)][1]:.1f}, $d{{=}}128$ {dres[(d,128)][0]:+.1f} $\\pm$ {dres[(d,128)][1]:.1f}" for d in sorted({k[0] for k in dres}, key=ORDER.index))
         W("dsens_text", f"Relative to $d=64$ (GCN, 5 labels per class, both sizes, 10 seeds): {dparts}.")
     else: W("dsens_text", "(sensitivity runs pending)")
-    # full per-cell table
-    rows = []
-    for d in DS:
-        for k in KS:
-            for s in SIZES:
-                vals = []
-                for m, g in [("full", "gcn"), ("K0", "gcn"), ("LAMC", "gcn"), ("K0", "sage"), ("LAMC", "sage"), ("K2", "gcn"), ("sgbgc", "gcn"), ("loukas", "gcn"), ("LAC", "gcn"), ("CGC", "gcn"), ("LAGC", "gcn")]:
-                    v = A.get((d, k, None if m in ("full", "CGC") else s, m, g, None, None)); vals.append(f"{np.mean(list(v.values())):.1f}" if v else "--")
-                rows.append(f"{NAME[d] if (k == 1 and s == 0.02) else ''} & {k} & {PCT[s]} & " + " & ".join(vals) + " \\\\")
-            if d != DS[-1] and k == 20: rows.append("\\midrule")
+    # full per-cell table (two parts so that each fits on a page)
+    def full_rows(dss):
+        rows = []
+        for d in dss:
+            for k in KS:
+                for s in SIZES:
+                    vals = []
+                    for m, g in [("full", "gcn"), ("K0", "gcn"), ("LAMC", "gcn"), ("K0", "sage"), ("LAMC", "sage"), ("K2", "gcn"), ("sgbgc", "gcn"), ("loukas", "gcn"), ("LAC", "gcn"), ("CGC", "gcn"), ("LAGC", "gcn")]:
+                        v = A.get((d, k, None if m in ("full", "CGC") else s, m, g, None, None)); vals.append(f"{np.mean(list(v.values())):.1f}" if v else "--")
+                    rows.append(f"{NAME[d] if (k == 1 and s == 0.02) else ''} & {k} & {PCT[s]} & " + " & ".join(vals) + " \\\\")
+            if d != dss[-1]: rows.append("\\midrule")
+        return "\n".join(rows)
+    def full_table(dss, cap, lab):
+        return ("\\begin{table}[H]\\centering\\scriptsize\\setlength{\\tabcolsep}{2.6pt}\n\\caption{" + cap + "}\\label{" + lab + "}\n\\fitbox{\\begin{tabular}{llrrrrrrrrrrrr}\\toprule\nDataset & Lab. & Size & Full G & K0 G & \\LAMC{} G & K0 S & \\LAMC{} S & K2 G & SGBGC G & Loukas G & LAC G & CGC G & LAGC G \\\\\\midrule\n"
+                + full_rows(dss) + "\n\\bottomrule\\end{tabular}}\\end{table}\n")
+    half = len(DS) // 2
     pv_rows = "\n".join(f"{NAME[d]} & {ci(g1[d])[0]:+.2f} & {pv[d][0]:.3g} & {ph[d]:.3g} & {pv[d][1]:.3g} \\\\" for d in DS)
-    W("full", "{\\small\\setlength{\\tabcolsep}{2.6pt}\n\\begin{longtablefix}\\end{longtablefix}}" if False else
-      "\\begin{table}[H]\\centering\\scriptsize\\setlength{\\tabcolsep}{2.6pt}\n\\caption{Mean test accuracy (\\%) over seeds 110--119 in every setting. G: GCN; S: GraphSAGE. Full and CGC do not depend on the size setting.}\\label{tab:full}\n\\begin{tabular}{llrrrrrrrrrrrr}\\toprule\nDataset & Lab. & Size & Full G & K0 G & \\LAMC{} G & K0 S & \\LAMC{} S & K2 G & SGBGC G & Loukas G & LAC G & CGC G & LAGC G \\\\\\midrule\n" + "\n".join(rows) + "\n\\bottomrule\\end{tabular}\\end{table}\n"
+    W("full", full_table(DS[:half], "Mean test accuracy (\\%) over seeds 110--119 in every setting (part 1). G: GCN; S: GraphSAGE. Full and CGC do not depend on the size setting.", "tab:full")
+      + full_table(DS[half:], "Mean test accuracy (\\%) over seeds 110--119 in every setting (part 2).", "tab:full2") +
       "\\begin{table}[H]\\centering\\small\n\\caption{Overall \\LAMC{} $-$ K0: paired $t$-test, Holm-adjusted $t$-test (12 datasets) and Wilcoxon signed-rank $p$-values.}\\label{tab:pvals}\n\\begin{tabular}{lrrrr}\\toprule\nDataset & Gain & $t$-test $p$ & Holm $p$ & Wilcoxon $p$ \\\\\\midrule\n" + pv_rows + "\n\\bottomrule\\end{tabular}\\end{table}")
     print("report pieces written to", a.report)

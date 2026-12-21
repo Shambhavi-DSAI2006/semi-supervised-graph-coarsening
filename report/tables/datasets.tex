@@ -1,0 +1,17 @@
+\begin{table}[t]\centering\small\setlength{\tabcolsep}{3.5pt}
+\caption{Datasets. $h$: share of edges joining same-class nodes. Density: share of non-zero features. Majority / full: accuracy (\%) of always guessing the majority test class / of a GCN on the full graph with 20 labels per class (Stage 12 seeds). $^\dagger$Uninformative (full graph less than 10 points above majority).}\label{tab:data}
+\fitbox{\begin{tabular}{llrrrrrrrr}\toprule
+Dataset & Type & Nodes & Edges & Features & Classes & $h$ & Density & Majority & Full \\\midrule
+Cora & sparse, homophilous & 2,708 & 5,278 & 1,433 & 7 & 0.81 & 1.3\% & 29.9 & 79.4 \\
+Citeseer & sparse, homophilous & 3,327 & 4,552 & 3,703 & 6 & 0.74 & 0.9\% & 22.1 & 66.9 \\
+PubMed & sparse, homophilous & 19,717 & 44,324 & 500 & 3 & 0.80 & 10.0\% & 40.6 & 77.5 \\
+Coauthor-CS & wide features & 18,333 & 81,894 & 6,805 & 15 & 0.81 & 0.9\% & 22.1 & 90.9 \\
+Coauthor-Physics & wide features & 34,493 & 247,962 & 8,415 & 5 & 0.93 & 0.4\% & 50.8 & 93.7 \\
+Amazon-Photo & dense, homophilous & 7,650 & 119,081 & 745 & 8 & 0.83 & 34.7\% & 24.9 & 91.4 \\
+Amazon-Computers & dense, homophilous & 13,752 & 245,861 & 767 & 10 & 0.78 & 34.8\% & 38.6 & 81.7 \\
+WikiCS & dense, homophilous & 11,701 & 215,863 & 300 & 10 & 0.65 & 100.0\% & 23.0 & 76.0 \\
+Roman-empire & heterophilous & 22,662 & 32,927 & 300 & 18 & 0.05 & 99.7\% & 14.5 & 27.5 \\
+Amazon-ratings & heterophilous & 24,492 & 93,050 & 300 & 5 & 0.38 & 100.0\% & 37.8 & 25.8$^\dagger$ \\
+Squirrel-filtered & heterophilous & 2,223 & 46,998 & 2,089 & 5 & 0.21 & 0.7\% & 34.1 & 30.5$^\dagger$ \\
+Actor & heterophilous & 7,600 & 26,659 & 932 & 5 & 0.22 & 0.6\% & 26.2 & 22.9$^\dagger$ \\
+\bottomrule\end{tabular}}\end{table}

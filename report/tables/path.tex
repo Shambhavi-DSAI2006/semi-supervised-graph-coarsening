@@ -1,0 +1,18 @@
+Each stage had a written protocol with a decision rule, committed before its evaluation runs; all stages used random splits with 1{,}000 test and 500 validation nodes and 10 seeds unless stated. ``Gain'' is a paired difference in test accuracy (points) with a 95\% CI.
+
+\begin{table}[H]\centering\small\setlength{\tabcolsep}{3pt}
+\caption{The research path. Outcome is the pre-registered verdict.}\label{tab:path}
+\begin{tabular}{p{0.12\linewidth}p{0.36\linewidth}p{0.47\linewidth}}\toprule
+Stage & Question & Outcome and what it taught us \\\midrule
+0 & Does SGBGC reproduce? & All 9 Table-1 settings within 0.4 points (Co-CS at $20\times$: 91.10 vs 91.21), but only with the code's default 60 epochs (paper: 200; at 200 up to 3 points off). Coarsening uses train+validation labels ($\approx$80\% of nodes); test labels hidden. With $\le$20\% labels, the code keeps only labelled nodes. \\
+1 (2, 2b) & Does keeping unlabelled nodes rescue SGBGC with 5/20 labels per class? & On Cora/Citeseer +7.2/+4.2 over SGBGC but only equal to label-free Loukas (+0.04, +0.71). On Photo, Computers, WikiCS, Roman-empire it \emph{loses} 6.0, 19.4, 17.3, 13.9 points: dense graphs give dense coarse graphs and outvoted labels. \\
+2 (3) & Is there headroom: could even oracle labels beat label-free coarsening? & In 1 of 6 informative settings only (Cora at 2\%, +3.9 $\pm$ 2.1). Heterophilous graphs were at the floor with GCN. \\
+3 (4) & Does never merging differently-labelled nodes (inside Loukas) help? & GO by the rule (Cora +3.0, PubMed +2.0) but fragile; the split costs budget elsewhere. \\
+4 (6) & Does adding label propagation to feature k-means (K2 vs K0) help? & Inconclusive: +0.8, +0.4, +2.0. K0 is a strong label-free baseline. \\
+5 (7) & Coarsening vs training-free condensation (CGC) at equal size & STOP: CGC is equal or better on 6 of 8; coarsening wins only when it may build a larger graph than the number of labels. \\
+6 (8) & LAC: reweighted edges, separate hop views, label-chosen weights, label anchors & Inconclusive (5 of 8 clear wins, 6 needed): +8.6 to +16.0 on dense and heterophilous graphs, $\approx$+1 on citation graphs. Supervisor's cheap-eigenspace view: no gain. \\
+7 (9) & A label-propagation variant for heterophily (CPC) & Exploratory; no gain over LAC; dropped. \\
+8 (10) & Do LAC's gains hold on homophilous graphs at 1\%/0.5\% and 1--5 labels? & Not supported: Cora $-5.3$, Citeseer $-3.0$, PubMed +1.4, CS +5.6, Physics +0.9. Cause: anchor collapse (Proposition~\ref{prop:anchor}c); eigenspace view refuted again. \\
+9 (11) & M11 (= \LAMC{}): one method for every graph type & Not supported, narrowly: ahead of K0 on all 9 informative datasets, significantly on 6 (7 needed), never significantly worse; PubMed CI lower bound $-1.03$ vs margin $-1$. Raw files later lost; summary from project records. \\
+10 (12) & Confirmatory replication on fresh seeds, with LAGC, CGC and two more heterophilous graphs & This report (Section~\ref{sec:exp}). \\
+\bottomrule\end{tabular}\end{table}

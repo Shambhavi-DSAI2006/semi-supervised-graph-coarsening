@@ -6,17 +6,19 @@
   "cs",
   "physics",
   "photo",
-  "wikics"
+  "computers",
+  "wikics",
+  "roman_empire"
  ],
- "n_main": 3158,
+ "n_main": 6480,
  "n_errors": 0,
- "n_noise": 0,
- "n_dsens": 0,
- "n_cost": 0,
+ "n_noise": 480,
+ "n_dsens": 240,
+ "n_cost": 373,
  "H1": false,
  "H2": false,
- "H2_wins": 3,
- "H2_need": 5,
+ "H2_wins": 5,
+ "H2_need": 7,
  "verdict": "NOT SUPPORTED",
  "gain": {
   "cora": {
@@ -36,16 +38,36 @@
    "ci": 1.1482012602402574
   },
   "physics": {
-   "mean": 1.133333146572113,
-   "ci": 9.317870800224524
+   "mean": 0.47500029206276084,
+   "ci": 0.8879301943626201
   },
   "photo": {
    "mean": 12.094166638950508,
    "ci": 2.5772744204042355
   },
+  "computers": {
+   "mean": 10.38166681304574,
+   "ci": 2.917749805874081
+  },
   "wikics": {
-   "mean": 6.535416779418787,
-   "ci": 4.855625492591657
+   "mean": 7.058333369592826,
+   "ci": 1.8664763517108147
+  },
+  "roman_empire": {
+   "mean": 8.128333358714977,
+   "ci": 0.757788321021482
+  },
+  "amazon_ratings": {
+   "mean": -2.07333338757356,
+   "ci": 1.2074612325193403
+  },
+  "squirrel_filtered": {
+   "mean": 0.4650001972913742,
+   "ci": 1.085248380857924
+  },
+  "actor": {
+   "mean": 2.0008332654833794,
+   "ci": 0.7164844654650754
   }
  },
  "H3": {
@@ -55,28 +77,28 @@
  },
  "base_wins": {
   "K2": [
-   3,
-   7,
+   4,
+   9,
    0
   ],
   "sgbgc": [
-   5,
    7,
-   0
+   9,
+   1
   ],
   "loukas": [
-   6,
-   7,
+   9,
+   9,
    0
   ],
   "LAC": [
-   1,
-   7,
-   0
+   2,
+   9,
+   1
   ],
   "CGC": [
-   2,
-   5,
+   3,
+   7,
    1
   ],
   "LAGC": [
@@ -85,12 +107,21 @@
    0
   ]
  },
- "H5": null,
- "H6": null,
- "H6_mem_ok": null,
+ "H5": false,
+ "H6": false,
+ "H6_mem_ok": false,
  "H6_time": [
-  0,
-  0
+  5,
+  12
  ],
- "lagc_pubmed": null
+ "lagc_pubmed": {
+  "dataset": "pubmed",
+  "seed": 110,
+  "size": 0.02,
+  "method": "LAGC",
+  "seconds": 68.213,
+  "peak_extra_mb": 4450.4,
+  "base_rss_mb": 845.5,
+  "nodes": 374
+ }
 }

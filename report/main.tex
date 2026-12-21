@@ -1,0 +1,306 @@
+\documentclass[11pt]{article}
+
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb,amsfonts,amsthm}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{authblk}
+\usepackage{microtype}
+\usepackage{mathtools}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage{flafter}
+\usepackage{tikz}
+\usepackage{subcaption}
+\usepackage[percent]{overpic}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\captionsetup[figure]{
+    font=small,
+    labelfont=bf,
+    labelsep=period,
+    justification=justified,
+    singlelinecheck=false
+}
+
+\captionsetup[table]{
+    font=small,
+    labelfont=bf,
+    labelsep=period,
+    justification=justified,
+    singlelinecheck=false
+}
+
+\captionsetup[subfigure]{
+    justification=centering,
+    singlelinecheck=true,
+    skip=2pt,
+    font=small
+}
+
+% Compact but readable float layout.
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{10pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{5pt}
+\setlength{\belowcaptionskip}{0pt}
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.80}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.82}
+\setcounter{topnumber}{4}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{6}
+
+
+\usetikzlibrary{arrows.meta,fit,positioning,calc}
+
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\LAMC}{\textsc{LAMC}}
+\newcommand{\nnz}{\operatorname{nnz}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\fitbox}[1]{\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{#1}}
+\input{tables/macros}
+
+\title{\color{black} Label-Anchored Multi-View Coarsening: Scalable GNN Training on Every Kind of Graph with Very Few Labels}
+
+\author[1]{Shambhavi Srivastava}
+
+\author[1]{Emmanuel Siyauya}
+
+\author[2]{Manoj Kumar}
+
+\affil[1]{Indian Institute of Technology Madras Zanzibar Campus, Zanzibar}
+
+\affil[2]{Indian Institute of Technology Madras Zanzibar Campus, Zanzibar}
+
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Graph coarsening shrinks a graph before training a graph neural network (GNN) so that training is cheap. Recent supervised coarsening methods use node labels to keep classes apart, but they assume that most nodes are labelled: the supervised granular-ball method SGBGC uses the labels of about 80\% of the nodes, and the released code of the label-aware method LAGC effectively uses the labels of almost every node. We study the realistic regime of 1--20 labels per class and ask whether a few labels can still make coarsening better than the best label-free method, on sparse, dense, homophilous and heterophilous graphs alike. Through a sequence of pre-registered experiments we show that naive uses of few labels do not help, identify why, and propose \LAMC{} (Label-Anchored Multi-View Coarsening), a training-free and tuning-free method. \LAMC{} builds four feature views of every node (its own features, one- and two-hop averages, and a high-pass view that captures how a node differs from its neighbourhood), weighs them with a leave-one-out test on the few labels, and runs k-means in which labelled nodes are fixed, class-pure anchors that may use the whole budget. A matrix-free randomized SVD computes the smoothed views without ever forming the $n\times F$ smoothed feature matrix, giving $O(q\,d\,(\nnz(X)+m))$ time and $O((n+F)d+m+\nnz(X))$ memory. In a pre-registered confirmatory study on \textbf{12 datasets}, fresh seeds and \textbf{\NRUNS{} training runs}, \LAMC{} \MAINRESULT{} The gains reach $+12$ points on dense co-purchase graphs and $+8$ on heterophilous Roman-empire, but are small on sparse citation graphs, so our strict pre-registered rule judged the overall hypothesis \emph{not supported}. \LAMC{} is significantly more accurate than Loukas' coarsening on all 9 informative datasets, than SGBGC on 7 and than LAGC on both graphs where LAGC fits in memory; it stays ahead of the label-free baseline on average under 20\% label or edge noise; and it needs 4--5$\times$ less memory than that baseline on the large wide-feature graphs, although it is up to 4.8$\times$ slower on graphs with few, dense features.
+\end{abstract}
+
+\section{Introduction}
+Graph neural networks (GNNs) such as GCN~\cite{kipf2017gcn} and GraphSAGE~\cite{hamilton2017sage} are the standard tool for node classification, but training them on large graphs is expensive in time and memory. \emph{Graph coarsening} reduces this cost by merging nodes into a small number of super-nodes, training the GNN on the small graph, and applying it to the original graph~\cite{huang2021scal}. Classical coarsening is label-free and preserves spectral or cut properties of the graph~\cite{loukas2019graph}. Recent methods add supervision: SGBGC builds class-pure \emph{granular balls} from node labels~\cite{xia2025sgbgc}, and LAGC adds a label term to an optimisation-based coarsening objective~\cite{kumar2024lagc}. Both report clear gains, but both assume that labels are plentiful. SGBGC coarsens with the labels of the training and validation nodes (about 80\% of all nodes), and LAGC's released code, through a one-line indexing error, uses the labels of all nodes but one (Appendix~\ref{app:lagc}).
+
+In practice, labels are scarce: semi-supervised node classification typically has 1--20 labelled nodes per class~\cite{yang2016planetoid}. This raises the question we study: \emph{can a few labels make coarsening better than the best label-free coarsening, on every kind of graph, at a cost no higher than coarsening without labels?} The question is harder than it looks. With 20\% or fewer labels, SGBGC as released keeps only the labelled nodes; keeping the unlabelled nodes helps on the sparse citation graphs of the original paper but costs 6--19 points on denser graphs (Section~\ref{sec:path}); and even an \emph{oracle} with every label rarely beats a strong label-free baseline. Labels help only if they are used in the right way.
+
+\paragraph{Contributions.}
+\begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
+\item \textbf{An honest map of the few-label regime.} Twelve pre-registered stages (Section~\ref{sec:path}, Appendix~\ref{app:path}) show that keeping unlabelled nodes, oracle labels, label separation and label propagation do not reliably beat label-free k-means on smoothed features (K0), and that a first label-anchored method (LAC) fails at tight budgets because its anchor rule collapses each class into a single training example.
+\item \textbf{\LAMC{}}, a training-free, tuning-free coarsening method that combines four feature views, label-chosen view weights and full-budget class-pure anchors (Section~\ref{sec:method}).
+\item \textbf{Theory.} A matrix-free randomized SVD computes smoothed views exactly as the explicit SVD would, with memory linear in $n$, $F$, $m$ and $\nnz(X)$; anchors give class-pure super-nodes and as many labelled super-nodes as the budget allows, whereas a half-budget rule provably collapses to one per class (Section~\ref{sec:theory}).
+\item \textbf{A pre-registered confirmatory evaluation} on 12 datasets with fresh seeds against K0, K2, Loukas, SGBGC, CGC~\cite{gao2025cgc} and LAGC, including label and edge noise, cost measured in isolated processes, and a dimension-sensitivity study (Section~\ref{sec:exp}).
+\end{itemize}
+
+\section{Related Works}
+\paragraph{Graph coarsening and reduction.} Loukas~\cite{loukas2019graph} coarsens by contracting variation neighbourhoods with spectral guarantees; Huang et al.~\cite{huang2021scal} (SCAL) showed that GNNs trained on such coarsened graphs scale to large graphs, and discard super-nodes with mixed training labels. FGC~\cite{kumar2023fgc} formulates featured coarsening as an optimisation with similarity guarantees, and LAGC~\cite{kumar2024lagc} adds a label-aware term to this objective. Granular-ball computing groups samples into balls of bounded radius and purity; SGBGC~\cite{xia2025sgbgc} applies it to supervised graph coarsening, and GBGC~\cite{xia2025gbgc} gives an adaptive unsupervised variant. All of these either ignore labels or assume that most nodes are labelled.
+\paragraph{Graph condensation.} Condensation synthesises a small graph that matches gradients or distributions of the original~\cite{jin2022gcond}. CGC~\cite{gao2025cgc} is training-free: it clusters propagated features of the \emph{labelled} nodes class by class, so its small graph can have at most as many nodes as there are labels. With very few labels this cap is binding; coarsening keeps every node.
+\paragraph{Few labels and heterophily.} Planetoid splits~\cite{yang2016planetoid} established 20 labels per class as a standard regime. Heterophilous graphs, where neighbours tend to differ, break the smoothing assumption behind GCN-style propagation~\cite{zhu2020beyond}; Platonov et al.~\cite{platonov2023critical} provide filtered heterophilous benchmarks, several of which we use. Our high-pass view follows the observation that the difference between a node and its neighbourhood carries class signal under heterophily~\cite{zhu2020beyond}.
+\paragraph{Randomized linear algebra.} Randomized SVD with power iterations~\cite{halko2011finding} needs only products with the matrix and its transpose; we exploit this to factorise smoothed features without forming them.
+
+\section{Method}\label{sec:method}
+\paragraph{Setting.} Let $G=(V,E)$ have $n$ nodes, $m$ edges, adjacency $A$ and features $X\in\R^{n\times F}$. With $\hat A=A+I$ and $\hat D$ its degree matrix, $S=\hat D^{-1/2}\hat A\hat D^{-1/2}$ is the symmetric normalised propagation operator. A set $\mathcal L\subset V$ of $\ell$ nodes is labelled, with labels in $\{1,\dots,C\}$ and $\ell_c$ nodes in class $c$. A coarsening with budget $k$ is a partition $g:V\to\{1,\dots,k\}$, encoded by $P\in\{0,1\}^{n\times k}$. As in all methods we compare, the coarse graph has adjacency $P^\top A P$ (off-diagonal), features $\mathrm{diag}(P^\top\mathbf 1)^{-1}P^\top X$ and, for each super-node, the majority training label of its members (none if it has no labelled member). A GNN is trained on the labelled super-nodes, model selection uses validation nodes of the original graph, and the model is evaluated on test nodes of the original graph. \emph{The number of labelled super-nodes is therefore the number of training examples.}
+
+\paragraph{Overview.} \LAMC{} (Algorithm~\ref{alg:lamc}, Figure~\ref{fig:pipeline}) has four steps.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\footnotesize, box/.style={draw=black!55, rounded corners=2pt, fill=#1, minimum height=12mm, text width=21mm, align=center}, >={Stealth[length=2mm]}]
+\node[box=blue!6] (in) {Graph $G$, features $X$, few labels $\mathcal L$};
+\node[box=teal!10, right=2.5mm of in] (v) {\textbf{1. Four views}\\$X,\ SX,$\\$S^2X,\ (I{-}S)X$\\matrix-free rSVD};
+\node[box=teal!10, right=2.5mm of v] (w) {\textbf{2. View weights}\\leave-one-out test on $\mathcal L$};
+\node[box=teal!10, right=2.5mm of w] (a) {\textbf{3. Anchored k-means}\\class-pure anchors, full budget};
+\node[box=teal!10, right=2.5mm of a] (c) {\textbf{4. Coarse graph}\\top-10 super-edges};
+\draw[->] (in) -- (v); \draw[->] (v) -- (w); \draw[->] (w) -- (a); \draw[->] (a) -- (c);
+\end{tikzpicture}
+\caption{\LAMC{} pipeline. No step trains a model and no hyperparameter is tuned per dataset.}
+\label{fig:pipeline}
+\end{figure}
+
+\paragraph{Step 1: four views, computed without forming them.} A single smoothed view suits homophilous graphs, where neighbours share classes, but blurs classes under heterophily. \LAMC{} describes every node by four views,
+\[
+M_0=X,\qquad M_1=SX,\qquad M_2=S^2X,\qquad M_3=(I-S)X,
+\]
+the node's own features, its one- and two-hop averages, and a high-pass view (the node minus its neighbourhood average). Each view is reduced to $d=64$ dimensions by a rank-$d$ randomized SVD, $Z_h=U_h\Sigma_h$. Forming $M_1$ or $M_2$ explicitly costs $\Theta(nF)$ memory, which is what makes the label-free baseline K0 run out of memory on Coauthor-Physics. We never form them: a randomized SVD only needs products $M_h\Omega$ and $M_h^\top Q$ with thin matrices, and these factor as $P_h(X\Omega)$ and $X^\top(P_hQ)$ with $P_h\in\{I,S,S^2,I-S\}$ symmetric (Proposition~\ref{prop:rsvd}). Smoothing \emph{before} compressing matters: the first version of our method (LAC) compressed $X$ to 64 dimensions first and lost the class signal spread over many rare words on sparse bag-of-words features.
+
+\paragraph{Step 2: view weights from the few labels.} Each view $Z_h$ is row-normalised, and its usefulness is scored by leave-one-out nearest-class-mean accuracy on the labelled nodes: each labelled node is hidden in turn and classified by the nearest mean of the remaining labelled nodes of each class. With accuracy $a_h$ and chance level $1/C$, the weight is $w_h\propto\max(a_h-1/C,0)^2$ (plus a small floor). With one label per class the test is impossible; the weights then fall back to a label-free rule driven by feature homophily across edges (Appendix~\ref{app:impl}). The embedding is $E=[\sqrt{w_0}\,\bar Z_0,\dots,\sqrt{w_3}\,\bar Z_3]$. On heterophilous Roman-empire the own-feature view receives about 0.55 of the weight; on Cora the two-hop view receives about 0.5.
+
+\paragraph{Step 3: anchored k-means with the whole budget.} When every class has at least two labels, labelled nodes become fixed cluster centres (\emph{anchors}). If $\ell\le k$, every labelled node is its own anchor. Otherwise the $k$ anchor slots are shared between classes in proportion to $\ell_c$ by largest remainder, at least one per class, and the labelled nodes of each class are grouped by k-means into their class's slots. Remaining slots, if any, are initialised by k-means on the unlabelled nodes, and unlabelled nodes are then assigned by k-means iterations in which anchors keep their labelled members. A super-node can therefore never contain labelled nodes of two classes. LAC, our previous method, allowed anchors only half of the budget; Proposition~\ref{prop:anchor} shows why this collapses to one training example per class when budgets are tight.
+
+\paragraph{Step 4: coarse graph.} Super-edges are $P^\top AP$; each super-node keeps its 10 strongest super-edges (a symmetric union), which prevents over-smoothing on dense coarse graphs. Super-node features are averages computed from the sparse $X$.
+
+\begin{algorithm}[t]
+\caption{\LAMC{}$(A, X, \mathcal L, k)$; defaults $d=64$, oversampling $10$, $q=4$, top-$10$ super-edges}
+\label{alg:lamc}
+\begin{algorithmic}[1]
+\State $S\gets \hat D^{-1/2}(A+I)\hat D^{-1/2}$; \quad $p\gets d+10$
+\For{$P_h\in\{I,\;S,\;S^2,\;I-S\}$} \Comment{matrix-free randomized SVD of $M_h=P_hX$}
+  \State $Y\gets P_h(X\Omega)$, $\Omega\sim\mathcal N(0,1)^{F\times p}$; \quad $Q\gets\mathrm{orth}(Y)$
+  \For{$i=1..q$} $\;Q'\gets\mathrm{orth}(X^\top(P_hQ))$; \; $Q\gets\mathrm{orth}(P_h(XQ'))$ \EndFor
+  \State $B^\top\gets X^\top(P_hQ)$; \; $\tilde U\Sigma\tilde V^\top\gets\mathrm{svd}(B)$; \; $Z_h\gets Q\tilde U_{:,1:d}\Sigma_{1:d}$
+\EndFor
+\State $w_h\gets$ leave-one-out nearest-class-mean score of $Z_h$ on $\mathcal L$ (fallback if $\min_c\ell_c<2$)
+\State $E\gets[\sqrt{w_h}\,\mathrm{rownorm}(Z_h)]_{h=0}^{3}$
+\State anchors $\gets$ labelled nodes, or class-wise k-means groups of them in $\min(\ell,k)$ slots allocated by largest remainder
+\State $g\gets$ k-means on $E$ with anchors fixed; \; $P\gets$ one-hot$(g)$
+\State \Return coarse graph $\big(\mathrm{top}_{10}(P^\top AP),\;\mathrm{diag}(P^\top\mathbf 1)^{-1}P^\top X,\;$majority training labels$\big)$
+\end{algorithmic}
+\end{algorithm}
+
+\section{Results}
+
+\subsection{Theoretical Results}\label{sec:theory}
+
+\begin{proposition}[Matrix-free smoothed views]\label{prop:rsvd}
+Let $P_h\in\{I,S,S^2,I-S\}$ and $M_h=P_hX$. Lines 3--5 of Algorithm~\ref{alg:lamc} produce exactly the iterates of the randomized SVD with $q$ power iterations of Halko et al.~\cite{halko2011finding} applied to the explicit matrix $M_h$, and hence inherit its error guarantees (Corollary 10.10 of~\cite{halko2011finding}), whose excess over the optimal rank-$d$ error $\sigma_{d+1}(M_h)$ decays with the power $1/(2q+1)$.
+They use $O\big((n+F)p\big)$ working memory beyond $X$ and $S$, and $O\big(q\,p\,(\nnz(X)+h\,\nnz(S))+q\,(n+F)\,p^2\big)$ time, where $h\in\{0,1,2,1\}$ is the number of products with $S$ in $P_h$.
+\end{proposition}
+\begin{proof}
+The randomized SVD accesses $M_h$ only through $M_h\Omega$ and $M_h^\top Q$. Since $P_h$ is a polynomial in the symmetric matrix $S$, $P_h^\top=P_h$, so $M_h\Omega=P_h(X\Omega)$ and $M_h^\top Q=X^\top(P_h Q)$ by associativity; the iterates are therefore identical in exact arithmetic, and so is the error bound. Every intermediate has $p$ columns: $X\Omega$, $P_h(\cdot)$ and $Q$ are $n\times p$, and $X^\top(\cdot)$ is $F\times p$. A product with $X$ or $X^\top$ costs $O(p\,\nnz(X))$, a product with $S$ costs $O(p\,\nnz(S))=O(p(m+n))$, and an orthonormalisation of an $n\times p$ or $F\times p$ matrix costs $O(np^2)$ or $O(Fp^2)$. There are $O(q)$ of each.
+\end{proof}
+
+\begin{proposition}[Cost of \LAMC{} vs.\ smoothed-feature k-means]\label{prop:cost}
+With $t$ k-means iterations, \LAMC{} runs in $O\big(q\,p\,(\nnz(X)+m)+q\,(n+F)\,p^2+n\,k\,d\,t\big)$ time and $O\big((n+F)p+n\,d+m+\nnz(X)\big)$ memory. The label-free baseline K0 (PCA of the explicitly formed $\hat S^2X$, then k-means) needs $\Theta(nF)$ memory and $O(mF+nFd+nkdt)$ time.
+\end{proposition}
+\begin{proof}
+Sum Proposition~\ref{prop:rsvd} over the four views; the leave-one-out test costs $O(\ell\,C\,d)$; k-means on the $4d$-dimensional embedding costs $O(nkdt)$; the coarse graph costs $O(m+\nnz(X))$ because $P^\top AP$ and $P^\top X$ are sparse products. For K0, $\hat S^2X$ is dense with $nF$ entries, each propagation costs $O(mF)$, and PCA to $d$ dimensions costs $O(nFd)$.
+\end{proof}
+\noindent The comparison predicts the measured costs in Section~\ref{sec:cost}. When features are wide and sparse ($\nnz(X)\ll nF$, e.g.\ Coauthor-CS with $F=6{,}805$), \LAMC{} avoids the $nF$ term and is lighter. When $F$ is a few hundred and $X$ is dense, $nF$ is small, the constant $4\times 2(q+1)p$ of the four views dominates, and K0 is faster.
+
+\begin{proposition}[Anchors]\label{prop:anchor}
+Assume every class has at least two labels, $k\ge C$, and within-class k-means returns non-empty groups.
+(a) Every super-node contains labelled nodes of at most one class.
+(b) With the full-budget rule, the number of labelled super-nodes is $\min(\ell,k)$.
+(c) With LAC's half-budget rule ($a=\mathrm{round}(k/2)$ anchor slots if $\ell>k/2$, allocated as $\max(1,\lfloor a\,\ell_c/\ell\rfloor)$), the number of labelled super-nodes is at most $a+C$, and equals $C$ whenever $a\max_c\ell_c<\ell$.
+\end{proposition}
+\begin{proof}
+(a) Anchors are built within a class, and anchored k-means never moves a labelled node out of its anchor; unlabelled nodes carry no label. (b) If $\ell\le k$ every labelled node is an anchor. Otherwise largest-remainder allocation assigns exactly $k$ slots with at least one per class (possible since $k\ge C$), each slot receives a non-empty group, and each group is a distinct super-node with a label. (c) Each class receives $\max(1,\lfloor a\ell_c/\ell\rfloor)\le 1+a\ell_c/\ell$ slots; summing gives at most $C+a$. If $a\max_c\ell_c<\ell$, every floor is $0$ and every class gets exactly one slot, so all its labelled nodes share one super-node.
+\end{proof}
+\noindent For Cora at 0.5\% ($k=13$, $C=7$, five labels per class, $\ell=35$), LAC has $a=6$ and $6\cdot5<35$, so it trains on 7 examples; \LAMC{} trains on 13, and label-free K0 happened to keep 9--12. This is the mechanism behind LAC's losses in Stage~10 (Section~\ref{sec:path}).
+
+\begin{remark}[Why a high-pass view]
+If features are $X=Y_{\mathrm{cls}}+B+\mathcal E$ with a class component, noise, and a neighbourhood-shared nuisance $B$ satisfying $SB=B$ (for example, a context shared by connected nodes), then $(I-S)X=(I-S)(Y_{\mathrm{cls}}+\mathcal E)$ removes the nuisance exactly, while $SX$ and $S^2X$ keep it and average the class component over neighbours of other classes. On homophilous graphs $(I-S)Y_{\mathrm{cls}}\approx0$, and the leave-one-out weights give the view little weight.
+\end{remark}
+
+\subsection{Experimental Results}\label{sec:exp}
+
+\paragraph{Protocol.} Every stage of this project followed a written protocol committed to the repository \emph{before} any evaluation run: hypotheses, decision rules, datasets, seeds and analysis~\cite{nosek2018preregistration}. Method design used development seeds only (90--92 in the last stages); evaluation used fresh seeds. The confirmatory study (Stage~12) uses seeds 110--119, random splits of 1{,}000 test and 500 validation nodes (validation only for early stopping), 1, 5 and 20 labels per class drawn from the remaining nodes, budgets of 2\% and 0.5\% of the nodes (at least $C$), and GCN and GraphSAGE with the same trainer for every method. Gains are paired per seed with 95\% $t$-intervals; Holm-adjusted $t$-tests and Wilcoxon tests are in Appendix~\ref{app:full}. A dataset is \emph{informative} if the full-graph GCN at 20 labels per class is at least 10 points above always guessing the majority class; uninformative datasets are reported but excluded from the rules.
+
+\paragraph{Datasets and baselines.} Table~\ref{tab:data} lists the 12 datasets: sparse citation graphs~\cite{sen2008collective,yang2016planetoid}, wide-feature co-author graphs and dense co-purchase graphs~\cite{shchur2018pitfalls}, WikiCS~\cite{mernyei2020wikics}, and four heterophilous graphs~\cite{platonov2023critical}. Baselines: \textbf{K0}, the strongest label-free method we found (k-means on the PCA-64 of $\hat S^2X$; float32, which is statistically indistinguishable from float64 and is the only version that fits in memory on Physics); \textbf{K2}, K0 plus label propagation; \textbf{Loukas}~\cite{loukas2019graph}; \textbf{SGBGC}~\cite{xia2025sgbgc} (released code); \textbf{CGC}~\cite{gao2025cgc} (validation-tuned, at its maximum size of one node per label); \textbf{LAGC}~\cite{kumar2024lagc} (official update rule and published tuned parameters, with only our training labels; Appendix~\ref{app:lagc}); our earlier \textbf{LAC}; and the full graph.
+
+\input{tables/datasets}
+
+\paragraph{Main result.} \input{tables/main_text}
+
+\input{tables/main}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/gain_forest.pdf}
+\caption{\LAMC{} $-$ K0 on every dataset (Stage 12, fresh seeds 110--119). Dot: mean over sizes $\{2\%,0.5\%\}$, labels $\{1,5,20\}$ per class and GCN + GraphSAGE; line: 95\% CI over 10 paired seeds. Teal: CI above 0. Dotted: the $-1$ non-inferiority margin. Pale: uninformative datasets.}
+\label{fig:forest}
+\end{figure}
+
+\paragraph{Comparison with existing methods.} \input{tables/baselines_text}
+
+\input{tables/baselines}
+
+\paragraph{Robustness to noise.} \input{tables/noise_text}
+
+\paragraph{Cost.}\label{sec:cost} \input{tables/cost_text}
+
+\input{tables/cost}
+
+\paragraph{Sensitivity to the embedding size.} \input{tables/dsens_text} No other size is significantly worse than $d=64$; $d=128$ is significantly better on Cora only, so $d=64$ is a safe default but not always the best one.
+
+\paragraph{How we got here.}\label{sec:path} \LAMC{} is the end point of twelve pre-registered stages (full table in Appendix~\ref{app:path}). The milestones:
+\begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
+\item \textbf{Reproduction.} SGBGC's main results reproduce within 0.4 points, but only with the code's 60 epochs rather than the 200 stated in the paper, and only with labels on about 80\% of the nodes.
+\item \textbf{Keeping unlabelled nodes.} With few labels SGBGC keeps only labelled nodes. Keeping the rest gains 4--7 points on Cora and Citeseer but merely matches label-free Loukas, and it \emph{loses} 6--19 points on Amazon-Photo, Amazon-Computers, WikiCS and Roman-empire.
+\item \textbf{Label ideas that did not help.} Even oracle labels beat the best label-free method in 1 of 6 informative settings. Separating labels inside Loukas helped only fragilely, and label propagation added to K0 gave +0.4 to +2.0. A condensation method (CGC) matched or beat label-guided k-means when both small graphs had equal size.
+\item \textbf{LAC (Stage 8).} Label anchors gained +8.6 to +16.0 over K0 on dense and heterophilous graphs, but only about +1 on citation graphs. The supervisor's cheap-eigenspace idea gave no gain.
+\item \textbf{Homophilous test (Stage 10).} Under 1\%/0.5\% budgets LAC lost to K0 on Cora ($-5.3$) and Citeseer ($-3.0$). In 300 paired runs, keeping fewer labelled super-nodes than K0 meant $-5.0$ points on average (Spearman $\rho=0.37$, $p<10^{-10}$), which is Proposition~\ref{prop:anchor}(c) at work.
+\item \textbf{M11 = \LAMC{} (Stage 11).} Pre-registered on 10 datasets: ahead of K0 on all 9 informative datasets, significantly on 6, and never significantly worse, but the verdict was ``not supported'' by a hair (PubMed's CI lower bound was $-1.03$ against a $-1$ margin). Stage 12, reported above, replicated this pattern on fresh seeds and two more heterophilous graphs: ahead on all 9 informative datasets, significantly on 5, never significantly worse, and again ``not supported'' because of PubMed.
+\end{enumerate}
+
+\section{Discussion}
+\paragraph{What the evidence supports.} \input{tables/discussion_text} Two pre-registered replications (Stages 11 and 12) failed the same rule for the same reason: our margin of one point is tighter than the seed-to-seed spread on PubMed, and the 70\% threshold for significant gains is not met because citation graphs give little room above K0. We report the verdict as registered rather than relaxing the rule after seeing the data. The evidence supports a narrower claim: \LAMC{} is a safe replacement for label-free coarsening on every informative graph we tested and a large improvement on dense and heterophilous graphs.
+
+\paragraph{Why few labels help only when used this way.} Labels help coarsening through two mechanisms. They protect \emph{purity}: anchors stop classes from being merged, which is what label-free k-means gets wrong on dense graphs, where smoothing blurs classes, and on heterophilous graphs, where neighbours differ. They also select the \emph{right view}: the leave-one-out weights move weight to own features under heterophily. Labels hurt when they reduce the number or variety of training examples (LAC's anchor collapse, SGBGC keeping only labelled nodes) or when they are propagated across heterophilous edges (K2 on Roman-empire).
+
+\paragraph{Limitations.}
+\begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
+\item \textbf{Small gains on citation graphs.} The gains on Cora, Citeseer, PubMed and the easy Coauthor-Physics graph are small ($+0.1$ to $+1.9$, none significant), because K0 is already within about a point of the full graph there.
+\item \textbf{Uninformative graphs.} On three heterophilous graphs (Amazon-ratings, Squirrel-filtered, Actor) even the full-graph GCN does not beat always guessing the majority class by 10 points. There \LAMC{} is 2.1 points below K0 on Amazon-ratings and 2.0 above it on Actor; neither result says much about either method.
+\item \textbf{Cost on low-dimensional features.} \LAMC{} is up to 4.8$\times$ slower and 3.9$\times$ heavier than K0 when features are few and dense, as Proposition~\ref{prop:cost} predicts, although it is still faster than Loukas on every dataset.
+\item \textbf{Label noise.} With 20\% wrong labels the mean gain over K0 stays positive on all four test graphs, but the interval on Cora is wide ($+0.5\pm3.4$), so the pre-registered robustness rule H5 fails.
+\item \textbf{LAGC coverage.} LAGC's accuracy grid covers only Cora and Citeseer, as pre-registered; its dense $n\times n$ matrices need 4.3\,GB on PubMed and would not fit on the larger graphs.
+\item \textbf{Scale.} All experiments use graphs of up to 34{,}493 nodes; the largest OGB graphs could not be downloaded in our environment.
+\item \textbf{Lost raw data.} The raw files of Stages 10--11 were lost with a replaced workspace. Their summaries are reported from the project records, and Stage 12 regenerates every number in the main tables.
+\end{itemize}
+
+\section*{Code availability}
+All code, protocols, logs and raw result files (one JSON line per training run) are in the repository \url{https://github.com/Shambhavi-DSAI2006/semi-supervised-graph-coarsening}, organised by stage. \LAMC{} is \texttt{stage12/method.py} with the settings in \texttt{stage12/run.py}; the LAGC adaptation is \texttt{stage12/lagc\_adapter.py}. Third-party code was used at fixed commits: SGBGC (mxjun17/GBNC, a60c882), Loukas' library (loukasa/graph-coarsening, 1d7aad0), CGC (XYGaoG/CGC, 08ff04d) and LAGC (Archit2000/LAGC).
+
+\section*{Data availability}
+All datasets are public: Cora, Citeseer and PubMed (Planetoid), Coauthor-CS/Physics and Amazon-Photo/Computers (Shchur et al.), WikiCS (Mernyei and Cangea), and Roman-empire, Amazon-ratings, Squirrel-filtered and Actor (Platonov et al.). They were loaded with PyTorch Geometric or from the authors' repositories.
+
+\section*{Supplementary information}
+The appendix gives the research path stage by stage (\ref{app:path}), implementation details (\ref{app:impl}), the LAGC adaptation and the label-use issue in its released code (\ref{app:lagc}), and full per-setting results with additional tests (\ref{app:full}).
+
+\begin{thebibliography}{99}\small
+\bibitem{kipf2017gcn} T.~N. Kipf and M.~Welling. Semi-supervised classification with graph convolutional networks. \emph{ICLR}, 2017.
+\bibitem{hamilton2017sage} W.~Hamilton, Z.~Ying and J.~Leskovec. Inductive representation learning on large graphs. \emph{NeurIPS}, 2017.
+\bibitem{loukas2019graph} A.~Loukas. Graph reduction with spectral and cut guarantees. \emph{Journal of Machine Learning Research}, 20(116):1--42, 2019.
+\bibitem{huang2021scal} Z.~Huang, S.~Zhang, C.~Xi, T.~Liu and M.~Zhou. Scaling up graph neural networks via graph coarsening. \emph{KDD}, 2021.
+\bibitem{xia2025sgbgc} S.~Xia, X.~Ma, Z.~Liu, C.~Liu, S.~Zhao and G.~Wang. Graph coarsening via supervised granular-ball for scalable graph neural network training. \emph{AAAI}, 2025.
+\bibitem{xia2025gbgc} S.~Xia, G.~Wang, G.~Xu, S.~Zhao and G.~Wang. GBGC: Efficient and adaptive graph coarsening via granular-ball computing. arXiv:2506.19224, 2025.
+\bibitem{kumar2023fgc} M.~Kumar, A.~Sharma, S.~Saxena and S.~Kumar. Featured graph coarsening with similarity guarantees. \emph{ICML}, 2023.
+\bibitem{kumar2024lagc} M.~Kumar, S.~Halder, A.~Kane, R.~Gupta and S.~Kumar. Optimization framework for semi-supervised attributed graph coarsening. \emph{UAI}, 2024.
+\bibitem{jin2022gcond} W.~Jin, L.~Zhao, S.~Zhang, Y.~Liu, J.~Tang and N.~Shah. Graph condensation for graph neural networks. \emph{ICLR}, 2022.
+\bibitem{gao2025cgc} X.~Gao, G.~Ye, T.~Chen, W.~Zhang, J.~Yu and H.~Yin. Rethinking and accelerating graph condensation: a training-free approach with class partition. \emph{The Web Conference (WWW)}, 2025.
+\bibitem{yang2016planetoid} Z.~Yang, W.~Cohen and R.~Salakhutdinov. Revisiting semi-supervised learning with graph embeddings. \emph{ICML}, 2016.
+\bibitem{sen2008collective} P.~Sen, G.~Namata, M.~Bilgic, L.~Getoor, B.~Gallagher and T.~Eliassi-Rad. Collective classification in network data. \emph{AI Magazine}, 29(3):93--106, 2008.
+\bibitem{shchur2018pitfalls} O.~Shchur, M.~Mumme, A.~Bojchevski and S.~G\"unnemann. Pitfalls of graph neural network evaluation. NeurIPS Relational Representation Learning Workshop, 2018.
+\bibitem{mernyei2020wikics} P.~Mernyei and C.~Cangea. Wiki-CS: A Wikipedia-based benchmark for graph neural networks. ICML Graph Representation Learning Workshop, 2020.
+\bibitem{platonov2023critical} O.~Platonov, D.~Kuznedelev, M.~Diskin, A.~Babenko and L.~Prokhorenkova. A critical look at the evaluation of GNNs under heterophily: are we really making progress? \emph{ICLR}, 2023.
+\bibitem{zhu2020beyond} J.~Zhu, Y.~Yan, L.~Zhao, M.~Heimann, L.~Akoglu and D.~Koutra. Beyond homophily in graph neural networks: current limitations and effective designs. \emph{NeurIPS}, 2020.
+\bibitem{halko2011finding} N.~Halko, P.-G.~Martinsson and J.~A.~Tropp. Finding structure with randomness: probabilistic algorithms for constructing approximate matrix decompositions. \emph{SIAM Review}, 53(2):217--288, 2011.
+\bibitem{nosek2018preregistration} B.~A.~Nosek, C.~R.~Ebersole, A.~C.~DeHaven and D.~T.~Mellor. The preregistration revolution. \emph{PNAS}, 115(11):2600--2606, 2018.
+\bibitem{johnson2019faiss} J.~Johnson, M.~Douze and H.~J\'egou. Billion-scale similarity search with GPUs. \emph{IEEE Transactions on Big Data}, 7(3):535--547, 2019.
+\end{thebibliography}
+
+\clearpage
+\appendix
+\section{Research path, stage by stage}\label{app:path}
+\input{tables/path}
+
+\section{Implementation details}\label{app:impl}
+\paragraph{\LAMC{}.} The four views use randomized SVD with $d=64$, oversampling 10 and $q=4$ power iterations. Inside the iterations the basis is orthonormalised by Cholesky-QR, with an exact QR before the final projection; this gives a bit-identical coarse graph to Householder QR on PubMed, Amazon-Photo and Roman-empire and is 15--22\% faster (development seeds). View weights: $w_h\propto\max(a_h-1/C,0)^2+10^{-4}$, where $a_h$ is the leave-one-out nearest-class-mean (cosine) accuracy of view $h$ on the labelled nodes. Fallback when no class has two labels: with $h_F=\mathrm{clip}\big((\bar s_E-\bar s_R)/(1-\bar s_R),0,1\big)$, where $\bar s_E$ and $\bar s_R$ are the mean cosine similarities of the own-feature view across edges and across random node pairs, $s=\mathrm{clip}((h_F-0.05)/0.05,0,1)$ and $w\propto(1-s)\,e_{\mathrm{own}}+s\,(0.1,0.3,0.6,0)+10^{-3}$ (constants set on development seeds in Stage 8). k-means: FAISS~\cite{johnson2019faiss}, 20 iterations (10 anchored refinement iterations). Coarse graph: union of each super-node's top-10 super-edges by weight. Rejected during development (seeds 90--92): anchors at one label per class (hurt), a label-noise filter (removed correct labels: Cora $-6.9$ with clean labels), choosing the propagation operator from labels (no gain), two power iterations (less stable), a shared SVD basis for all views (2$\times$ faster but Citeseer $-2.5$ points), and reducing the embedding to 64 dimensions before k-means (Cora $-2.1$).
+\paragraph{Training and evaluation.} Two-layer GCN and GraphSAGE, sparse implementation validated against PyTorch Geometric (maximum difference $2\times10^{-6}$), 200 epochs, best validation epoch, identical for every method. Cost runs execute each coarsening in a fresh process: the peak-memory counter is reset after the data are loaded and split, and the reported memory is peak resident memory minus resident memory before coarsening. One thread, seeds 110--112, 5 labels per class, both sizes.
+
+\section{LAGC: adaptation and label use in the released code}\label{app:lagc}
+{\sloppy\input{tables/lagc}\par}
+
+\section{Full results}\label{app:full}
+\input{tables/full}
+
+\end{document}
