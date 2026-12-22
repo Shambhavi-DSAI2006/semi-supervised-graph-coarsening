@@ -154,7 +154,7 @@ T(s, "Theory: what we can prove", "n nodes, m edges, F features, d = 64 dimensio
 const props = [
   ["Exact without the big matrix", "The matrix-free randomized SVD returns exactly what the explicit one would, using memory O((n+F)·d) instead of the n×F smoothed matrix.", "Proposition 1"],
   ["Linear cost", "Time O(q·d·(nnz(X)+m)), memory O((n+F)·d + m + nnz(X)). SmoothKM needs Θ(n·F) memory, which is why it runs out on large wide-feature graphs.", "Proposition 2"],
-  ["Every label is used", "Anchored super-nodes are class-pure, and the GNN gets min(ℓ, k) training examples. AnchorKM's half-budget rule provably collapses to one per class.", "Proposition 3"],
+  ["Every label is used", "Anchored super-nodes are class-pure, and the GNN gets at least min(ℓ, k) training examples. AnchorKM's half-budget rule provably collapses to one per class.", "Proposition 3"],
 ];
 props.forEach(([h, b, tag], i) => {
   const x = 0.5 + i * 3.05;

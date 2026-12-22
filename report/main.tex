@@ -118,7 +118,11 @@ In practice, labels are scarce: semi-supervised node classification typically ha
 \paragraph{Randomized linear algebra.} Randomized SVD with power iterations~\cite{halko2011finding} needs only products with the matrix and its transpose; we exploit this to factorise smoothed features without forming them.
 
 \section{Method}\label{sec:method}
-\paragraph{Setting.} Let $G=(V,E)$ have $n$ nodes, $m$ edges, adjacency $A$ and features $X\in\R^{n\times F}$. With $\hat A=A+I$ and $\hat D$ its degree matrix, $S=\hat D^{-1/2}\hat A\hat D^{-1/2}$ is the symmetric normalised propagation operator. A set $\mathcal L\subset V$ of $\ell$ nodes is labelled, with labels in $\{1,\dots,C\}$ and $\ell_c$ nodes in class $c$. A coarsening with budget $k$ is a partition $g:V\to\{1,\dots,k\}$, encoded by $P\in\{0,1\}^{n\times k}$. As in all methods we compare, the coarse graph has adjacency $P^\top A P$ (off-diagonal), features $\mathrm{diag}(P^\top\mathbf 1)^{-1}P^\top X$ and, for each super-node, the majority training label of its members (none if it has no labelled member). A GNN is trained on the labelled super-nodes, model selection uses validation nodes of the original graph, and the model is evaluated on test nodes of the original graph. \emph{The number of labelled super-nodes is therefore the number of training examples.}
+\paragraph{Setting.} Let $G=(V,E)$ have $n$ nodes, $m$ edges, adjacency $A$ and features $X\in\R^{n\times F}$. With $\hat A=A+I$ and $\hat D$ its degree matrix, $S=\hat D^{-1/2}\hat A\hat D^{-1/2}$ is the symmetric normalised propagation operator. A set $\mathcal L\subset V$ of $\ell$ nodes is labelled, with labels in $\{1,\dots,C\}$ and $\ell_c$ nodes in class $c$. A coarsening with budget $k$ is a partition $g:V\to\{1,\dots,k\}$, encoded by $P\in\{0,1\}^{n\times k}$. As in all methods we compare, the coarse graph has adjacency $P^\top A P$ (off-diagonal), features $\mathrm{diag}(P^\top\mathbf 1)^{-1}P^\top X$ and, for each super-node, the majority training label of its members (none if it has no labelled member). Writing $A_c=P^\top AP$, $X_c=\mathrm{diag}(P^\top\mathbf 1)^{-1}P^\top X$ and $\mathcal L_c$ for the labelled super-nodes with labels $y^c_j$, a GNN $f_\theta$ is trained on the coarse graph and applied to the original one:
+\begin{equation}\label{eq:train}
+\theta^\star=\arg\min_\theta\;\frac{1}{|\mathcal L_c|}\sum_{j\in\mathcal L_c}\mathrm{CE}\big(f_\theta(A_c,X_c)_j,\;y^c_j\big),\qquad \hat y=\arg\max f_{\theta^\star}(A,X),
+\end{equation}
+with model selection on validation nodes of the original graph. \emph{The number of labelled super-nodes $|\mathcal L_c|$ is therefore the number of training examples.}
 
 \paragraph{Overview.} \LAMC{} (Algorithm~\ref{alg:lamc}, Figure~\ref{fig:pipeline}) has four steps.
 
@@ -137,16 +141,38 @@ In practice, labels are scarce: semi-supervised node classification typically ha
 \end{figure}
 
 \paragraph{Step 1: four views, computed without forming them.} A single smoothed view suits homophilous graphs, where neighbours share classes, but blurs classes under heterophily. \LAMC{} describes every node by four views,
-\[
-M_0=X,\qquad M_1=SX,\qquad M_2=S^2X,\qquad M_3=(I-S)X,
-\]
-the node's own features, its one- and two-hop averages, and a high-pass view (the node minus its neighbourhood average). Each view is reduced to $d=64$ dimensions by a rank-$d$ randomized SVD, $Z_h=U_h\Sigma_h$. Forming $M_1$ or $M_2$ explicitly costs $\Theta(nF)$ memory, which is what makes the label-free baseline \SKM{} run out of memory on Coauthor-Physics. We never form them: a randomized SVD only needs products $M_h\Omega$ and $M_h^\top Q$ with thin matrices, and these factor as $P_h(X\Omega)$ and $X^\top(P_hQ)$ with $P_h\in\{I,S,S^2,I-S\}$ symmetric (Proposition~\ref{prop:rsvd}). Smoothing \emph{before} compressing matters: the first version of our method (\AKM{}) compressed $X$ to 64 dimensions first and lost the class signal spread over many rare words on sparse bag-of-words features.
+\begin{equation}\label{eq:views}
+M_h=P_hX,\qquad P_h\in\{\,I,\;S,\;S^2,\;I-S\,\},\qquad Z_h=Q_h\tilde U_h\Sigma_h\approx\arg\min_{\mathrm{rank}(Z)\le d}\|M_h-ZV^\top\|_F ,
+\end{equation}
+the node's own features, its one- and two-hop averages, and a high-pass view (the node minus its neighbourhood average). Each view is reduced to $d=64$ dimensions by a rank-$d$ randomized SVD (Algorithm~\ref{alg:lamc}, lines 2--6). Forming $M_1$ or $M_2$ explicitly costs $\Theta(nF)$ memory, which is what makes the label-free baseline \SKM{} run out of memory on Coauthor-Physics. We never form them: a randomized SVD only needs products $M_h\Omega$ and $M_h^\top Q$ with thin matrices, and these factor as $P_h(X\Omega)$ and $X^\top(P_hQ)$ with $P_h\in\{I,S,S^2,I-S\}$ symmetric (Proposition~\ref{prop:rsvd}). Smoothing \emph{before} compressing matters: the first version of our method (\AKM{}) compressed $X$ to 64 dimensions first and lost the class signal spread over many rare words on sparse bag-of-words features.
 
-\paragraph{Step 2: view weights from the few labels.} Each view $Z_h$ is row-normalised, and its usefulness is scored by leave-one-out nearest-class-mean accuracy on the labelled nodes: each labelled node is hidden in turn and classified by the nearest mean of the remaining labelled nodes of each class. With accuracy $a_h$ and chance level $1/C$, the weight is $w_h\propto\max(a_h-1/C,0)^2$ (plus a small floor). With one label per class the test is impossible; the weights then fall back to a label-free rule driven by feature homophily across edges (Appendix~\ref{app:impl}). The embedding is $E=[\sqrt{w_0}\,\bar Z_0,\dots,\sqrt{w_3}\,\bar Z_3]$. On heterophilous Roman-empire the own-feature view receives about 0.55 of the weight; on Cora the two-hop view receives about 0.5.
+\paragraph{Step 2: view weights from the few labels.} Let $\bar z^{\,h}_i=Z_{h,i}/\|Z_{h,i}\|$ and let $\mathcal L_c$ be the labelled nodes of class $c$. Each labelled node is hidden in turn and classified by the most similar class mean of the others; the accuracy of this test scores the view, and the squared excess over chance becomes its weight:
+\begin{gather}
+\mu^{h}_{c,-i}=\sum_{j\in\mathcal L_c\setminus\{i\}}\bar z^{\,h}_j,\qquad
+\hat y^{\,h}_i=\arg\max_c\cos\!\big(\bar z^{\,h}_i,\mu^{h}_{c,-i}\big),\qquad
+a_h=\frac1\ell\sum_{i\in\mathcal L}\mathbb 1\big[\hat y^{\,h}_i=y_i\big],\label{eq:loo}\\
+w_h=\frac{\max(a_h-1/C,\,0)^2+\epsilon}{\sum_{h'}\big(\max(a_{h'}-1/C,\,0)^2+\epsilon\big)},\qquad
+E=\big[\sqrt{w_0}\,\bar Z_0,\;\sqrt{w_1}\,\bar Z_1,\;\sqrt{w_2}\,\bar Z_2,\;\sqrt{w_3}\,\bar Z_3\big]\in\R^{n\times4d},\label{eq:weights}
+\end{gather}
+with $\epsilon=10^{-4}$. Squaring the excess makes a view that is barely above chance count little. With one label per class the test is impossible, and the weights fall back to a label-free rule driven by feature homophily across edges (Appendix~\ref{app:impl}). On heterophilous Roman-empire the own-feature view receives about 0.55 of the weight; on Cora the two-hop view receives about 0.5.
 
-\paragraph{Step 3: anchored k-means with the whole budget.} When every class has at least two labels, labelled nodes become fixed cluster centres (\emph{anchors}). If $\ell\le k$, every labelled node is its own anchor. Otherwise the $k$ anchor slots are shared between classes in proportion to $\ell_c$ by largest remainder, at least one per class, and the labelled nodes of each class are grouped by k-means into their class's slots. Remaining slots, if any, are initialised by k-means on the unlabelled nodes, and unlabelled nodes are then assigned by k-means iterations in which anchors keep their labelled members. A super-node can therefore never contain labelled nodes of two classes. \AKM{}, our previous method, allowed anchors only half of the budget; Proposition~\ref{prop:anchor} shows why this collapses to one training example per class when budgets are tight.
+\paragraph{Step 3: anchored k-means with the whole budget.} When every class has at least two labels, labelled nodes become fixed groups (\emph{anchors}). With $a=\min(\ell,k)$ anchor slots, class $c$ receives
+\begin{equation}\label{eq:alloc}
+s_c=\min\!\Big(\ell_c,\;\max\big(1,\lfloor a\,\ell_c/\ell\rfloor\big)+r_c\Big),
+\end{equation}
+where $r_c\in\{0,1\}$ hands the slots left after the floors, one each, to the classes with the largest fractional parts of $a\ell_c/\ell$ until $a$ slots are used (largest remainder; the minimum of one slot per class can only add to this). The labelled nodes of class $c$ are split into $s_c$ groups by k-means on $E$, which fixes $g(i)$ for every $i\in\mathcal L$; if $\ell\le k$ every labelled node is its own anchor. The other $k-a$ slots are initialised by k-means on the unlabelled nodes $\mathcal U$, and the partition solves k-means with the labelled assignments held fixed,
+\begin{equation}\label{eq:anchored}
+\min_{g,\;\{\nu_j\}}\;\sum_{i\in V}\big\|e_i-\nu_{g(i)}\big\|_2^2\quad\text{s.t. } g(i)=g_0(i)\;\;\forall i\in\mathcal L,
+\end{equation}
+by alternating $g(i)\gets\arg\min_j\|e_i-\nu_j\|$ for $i\in\mathcal U$ with $\nu_j\gets$ mean of $\{e_i:g(i)=j\}$. No super-node can therefore contain labelled nodes of two classes. \AKM{}, our previous method, allowed anchors only half of the budget; Proposition~\ref{prop:anchor} shows why this collapses to one training example per class when budgets are tight.
 
-\paragraph{Step 4: coarse graph.} Super-edges are $P^\top AP$; each super-node keeps its 10 strongest super-edges (a symmetric union), which prevents over-smoothing on dense coarse graphs. Super-node features are averages computed from the sparse $X$.
+\paragraph{Step 4: coarse graph.} With $P_{ij}=\mathbb 1[g(i)=j]$, the coarse graph keeps for each super-node its 10 strongest super-edges (a symmetric union), which prevents over-smoothing on dense coarse graphs:
+\begin{gather}
+(A_c)_{jj'}=(P^\top AP)_{jj'}\;\mathbb 1\big[j'\in\mathrm{top}_{10}(j)\ \vee\ j\in\mathrm{top}_{10}(j')\big]\quad(j\ne j'),\label{eq:coarse}\\
+X_c=\mathrm{diag}(P^\top\mathbf 1)^{-1}P^\top X,\qquad
+y^c_j=\mathrm{mode}\{y_i:i\in\mathcal L,\ g(i)=j\}.\nonumber
+\end{gather}
+Both products are sparse, so $X$ is never densified.
 
 \begin{algorithm}[t]
 \caption{\LAMC{}$(A, X, \mathcal L, k)$; defaults $d=64$, oversampling $10$, $q=4$, top-$10$ super-edges}
@@ -189,11 +215,11 @@ Sum Proposition~\ref{prop:rsvd} over the four views; the leave-one-out test cost
 \begin{proposition}[Anchors]\label{prop:anchor}
 Assume every class has at least two labels, $k\ge C$, and within-class k-means returns non-empty groups.
 (a) Every super-node contains labelled nodes of at most one class.
-(b) With the full-budget rule, the number of labelled super-nodes is $\min(\ell,k)$.
+(b) With the full-budget rule~\eqref{eq:alloc}, the number of labelled super-nodes is at least $\min(\ell,k)$.
 (c) With \AKM{}'s half-budget rule ($a=\mathrm{round}(k/2)$ anchor slots if $\ell>k/2$, allocated as $\max(1,\lfloor a\,\ell_c/\ell\rfloor)$), the number of labelled super-nodes is at most $a+C$, and equals $C$ whenever $a\max_c\ell_c<\ell$.
 \end{proposition}
 \begin{proof}
-(a) Anchors are built within a class, and anchored k-means never moves a labelled node out of its anchor; unlabelled nodes carry no label. (b) If $\ell\le k$ every labelled node is an anchor. Otherwise largest-remainder allocation assigns exactly $k$ slots with at least one per class (possible since $k\ge C$), each slot receives a non-empty group, and each group is a distinct super-node with a label. (c) Each class receives $\max(1,\lfloor a\ell_c/\ell\rfloor)\le 1+a\ell_c/\ell$ slots; summing gives at most $C+a$. If $a\max_c\ell_c<\ell$, every floor is $0$ and every class gets exactly one slot, so all its labelled nodes share one super-node.
+(a) Anchors are built within a class, and anchored k-means never moves a labelled node out of its anchor; unlabelled nodes carry no label. (b) If $\ell\le k$ every labelled node is an anchor. Otherwise~\eqref{eq:alloc} adds slots until at least $a=k$ are used (the cap $s_c\le\ell_c$ never binds first, since $\sum_c\ell_c=\ell>k$), each slot receives a non-empty group, and each group is a distinct super-node with a label. (c) Each class receives $\max(1,\lfloor a\ell_c/\ell\rfloor)\le 1+a\ell_c/\ell$ slots; summing gives at most $C+a$. If $a\max_c\ell_c<\ell$, every floor is $0$ and every class gets exactly one slot, so all its labelled nodes share one super-node.
 \end{proof}
 \noindent For Cora at 0.5\% ($k=13$, $C=7$, five labels per class, $\ell=35$), \AKM{} has $a=6$ and $6\cdot5<35$, so it trains on 7 examples; \LAMC{} trains on 13, and label-free \SKM{} happened to keep 9--12. This is the mechanism behind \AKM{}'s losses in Stage~10 (Section~\ref{sec:path}).
 
@@ -203,7 +229,17 @@ If features are $X=Y_{\mathrm{cls}}+B+\mathcal E$ with a class component, noise,
 
 \subsection{Experimental Results}\label{sec:exp}
 
-\paragraph{Protocol.} Every test stage of this project (all except the reproduction and the exploratory Stage~9) followed a written protocol committed to the repository \emph{before} any evaluation run: hypotheses, decision rules, datasets, seeds and analysis~\cite{nosek2018preregistration}. Method design used development seeds only (90--92 in the last stages); evaluation used fresh seeds. The confirmatory study (Stage~12) uses seeds 110--119, random splits of 1{,}000 test and 500 validation nodes (validation only for early stopping), 1, 5 and 20 labels per class drawn from the remaining nodes, budgets of 2\% and 0.5\% of the nodes (at least $C$), and GCN and GraphSAGE with the same trainer for every method. Gains are paired per seed with 95\% $t$-intervals; Holm-adjusted $t$-tests and Wilcoxon tests are in Appendix~\ref{app:full}. A dataset is \emph{informative} if the full-graph GCN at 20 labels per class is at least 10 points above always guessing the majority class; uninformative datasets are reported but excluded from the rules.
+\paragraph{Protocol.} Every test stage of this project (all except the reproduction and the exploratory Stage~9) followed a written protocol committed to the repository \emph{before} any evaluation run: hypotheses, decision rules, datasets, seeds and analysis~\cite{nosek2018preregistration}. Method design used development seeds only (90--92 in the last stages); evaluation used fresh seeds. The confirmatory study (Stage~12) uses seeds 110--119, random splits of 1{,}000 test and 500 validation nodes (validation only for early stopping), 1, 5 and 20 labels per class drawn from the remaining nodes, budgets of 2\% and 0.5\% of the nodes (at least $C$), and GCN and GraphSAGE with the same trainer for every method. For dataset $D$ and seed $s$, the gain over the cells $\mathcal K$ (two sizes, three label budgets, two GNNs) and its 95\% interval are
+\begin{equation}\label{eq:gain}
+\Delta_{D,s}=\frac{1}{|\mathcal K|}\sum_{\kappa\in\mathcal K}\big(\mathrm{acc}^{\text{\LAMC{}}}_{D,s,\kappa}-\mathrm{acc}^{\text{\SKM{}}}_{D,s,\kappa}\big),\qquad
+\bar\Delta_D\pm t_{0.975,9}\,\frac{\mathrm{sd}_s(\Delta_{D,s})}{\sqrt{10}},
+\end{equation}
+paired by seed; Holm-adjusted $t$-tests and Wilcoxon tests are in Appendix~\ref{app:full}. A dataset is \emph{informative} if the full-graph GCN at 20 labels per class is at least 10 points above always guessing the majority class. On the set $\mathcal I$ of informative datasets, with $\mathrm{lo}_D$ the lower end of the interval in~\eqref{eq:gain}, the pre-registered hypotheses are
+\begin{equation}\label{eq:rule}
+\textbf{H1: }\ \mathrm{lo}_D>-1\ \ \forall D\in\mathcal I,\qquad
+\textbf{H2: }\ \big|\{D\in\mathcal I:\mathrm{lo}_D>0\}\big|\ \ge\ \lceil0.7\,|\mathcal I|\rceil,
+\end{equation}
+and the method is supported only if both hold. Uninformative datasets are reported but excluded from the rules.
 
 \paragraph{Datasets and baselines.} Table~\ref{tab:data} lists the 12 datasets: sparse citation graphs~\cite{sen2008collective,yang2016planetoid}, wide-feature co-author graphs and dense co-purchase graphs~\cite{shchur2018pitfalls}, WikiCS~\cite{mernyei2020wikics}, and four heterophilous graphs~\cite{platonov2023critical}. Baselines: \textbf{SmoothKM}, the strongest label-free method we found: k-means on the PCA-64 of the smoothed features $\hat S^2X$ (called K0 in our progress presentations; float32, which is statistically indistinguishable from float64 and is the only version that fits in memory on Physics); \textbf{SmoothKM+LP}, SmoothKM with label propagation added to the features (K2 in our presentations); \textbf{Loukas}~\cite{loukas2019graph}; \textbf{SGBGC}~\cite{xia2025sgbgc} (released code); \textbf{CGC}~\cite{gao2025cgc} (validation-tuned, at its maximum size of one node per label); \textbf{LAGC}~\cite{kumar2024lagc} (official update rule and published tuned parameters, with only our training labels; Appendix~\ref{app:lagc}); our earlier \textbf{\AKM{}}; and the full graph.
 
@@ -232,15 +268,7 @@ If features are $X=Y_{\mathrm{cls}}+B+\mathcal E$ with a class component, noise,
 
 \paragraph{Sensitivity to the embedding size.} \input{tables/dsens_text} No other size is significantly worse than $d=64$; $d=128$ is significantly better on Cora only, so $d=64$ is a safe default but not always the best one.
 
-\paragraph{How we got here.}\label{sec:path} \LAMC{} is the end point of twelve stages (full table in Appendix~\ref{app:path}). The milestones:
-\begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
-\item \textbf{Reproduction.} SGBGC's main results reproduce within 0.4 points, but only with the code's 60 epochs rather than the 200 stated in the paper, and only with labels on about 80\% of the nodes.
-\item \textbf{Keeping unlabelled nodes.} With few labels SGBGC keeps only labelled nodes. Keeping the rest gains 4--7 points on Cora and Citeseer but merely matches label-free Loukas, and it \emph{loses} 6--19 points on Amazon-Photo, Amazon-Computers, WikiCS and Roman-empire.
-\item \textbf{Label ideas that did not help.} Even oracle labels beat the best label-free method in 1 of 6 informative settings. Separating labels inside Loukas helped only fragilely, and label propagation added to \SKM{} gave +0.4 to +2.0. A condensation method (CGC) matched or beat label-guided k-means when both small graphs had equal size.
-\item \textbf{\AKM{} (Stage 8).} Label anchors gained +8.6 to +16.0 over \SKM{} on dense and heterophilous graphs, but only about +1 on citation graphs. The supervisor's cheap-eigenspace idea gave no gain.
-\item \textbf{Homophilous test (Stage 10).} Under 1\%/0.5\% budgets \AKM{} lost to \SKM{} on Cora ($-5.3$) and Citeseer ($-3.0$). In 300 paired runs, keeping fewer labelled super-nodes than \SKM{} meant $-5.0$ points on average (Spearman $\rho=0.37$, $p<10^{-10}$), which is Proposition~\ref{prop:anchor}(c) at work.
-\item \textbf{\LAMC{} (Stage 11; working label M11, for ``the Stage 11 method'').} Pre-registered on 10 datasets: ahead of \SKM{} on all 9 informative datasets, significantly on 6, and never significantly worse, but the verdict was ``not supported'' by a hair (PubMed's CI lower bound was $-1.03$ against a $-1$ margin). Stage 12, reported above, replicated this pattern on fresh seeds and two more heterophilous graphs: ahead on all 9 informative datasets, significantly on 5, never significantly worse, and again ``not supported'' because of PubMed.
-\end{enumerate}
+\paragraph{How we got here.}\label{sec:path} \LAMC{} is the end point of twelve stages (Appendix~\ref{app:path}). SGBGC's results reproduce only with labels on about 80\% of the nodes; with few labels, keeping its discarded unlabelled nodes gains 4--7 points on Cora and Citeseer but \emph{loses} 6--19 on Amazon-Photo, Amazon-Computers, WikiCS and Roman-empire. Oracle labels, label separation and label propagation did not reliably beat \SKM{}. \AKM{} (Stage 8) gained $+8.6$ to $+16.0$ on dense and heterophilous graphs but lost to \SKM{} on Cora ($-5.3$) and Citeseer ($-3.0$) under tight budgets (Stage 10); in 300 paired runs, keeping fewer labelled super-nodes than \SKM{} meant $-5.0$ points ($\rho=0.37$, $p<10^{-10}$), which is Proposition~\ref{prop:anchor}(c) at work. \LAMC{} (Stage 11; working label M11) fixed this and was ahead on all 9 informative datasets, significantly on 6, but missed the pre-registered rule on PubMed ($\mathrm{lo}=-1.03$). Stage 12, reported above, replicated that pattern on fresh seeds.
 
 \section{Discussion}
 \paragraph{What the evidence supports.} \input{tables/discussion_text} Two pre-registered replications (Stages 11 and 12) failed the same rule for the same reason: our margin of one point is tighter than the seed-to-seed spread on PubMed, and the 70\% threshold for significant gains is not met because citation graphs give little room above \SKM{}. We report the verdict as registered rather than relaxing the rule after seeing the data. The evidence supports a narrower claim: \LAMC{} is a safe replacement for label-free coarsening on every informative graph we tested and a large improvement on dense and heterophilous graphs.
