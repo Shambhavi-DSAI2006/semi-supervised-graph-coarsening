@@ -98,6 +98,7 @@ Pre-registered comparison with CGC (WWW 2025, official code, tuned) on 8 graphs 
 - **stage10/**, **stage11/**: rebuilt code of the homophilous test and of M11/LAMC (raw results lost; see above)
 - **stage12/**: Stage 12, LAMC (`method.py`), the LAGC adapter, the pre-registered protocol, log, code and all raw results
 - **report/**: the final report (PDF and LaTeX source)
+- **presentation/**: the final presentation (PowerPoint, PDF, and the script that builds it)
 
 ## Key references
 
