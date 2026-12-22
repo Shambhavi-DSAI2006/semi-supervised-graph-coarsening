@@ -21,7 +21,12 @@ Real graphs are usually labelled sparsely; standard semi-supervised benchmarks g
 | 5. General wrapper | Test label protection as a plug-in for any coarsening method | Done: **inconclusive, not general** - [`stage5/`](stage5/) |
 | 6. Label-guided k-means | Test whether few labels improve feature k-means coarsening | Done: **inconclusive** (helps PubMed only) - [`stage6/`](stage6/) |
 | 7. Baseline gap | Compare with condensation (CGC) at 1-20 labels per class on 8 graphs | Done: **stop** at equal size; exploratory size advantage - [`stage7/`](stage7/) |
-| 8. Method and evaluation | Re-target on equal training cost; fix heterophily; confirm on fresh seeds | Planned |
+| 8. LAC method | General few-label coarsening method, pre-registered on 9 graphs | Done: **inconclusive** (5 of 8, 6 needed) - [`stage8/`](stage8/) |
+| 9. Heterophily variant | Label-propagation variant (CPC) for heterophilous graphs | Done: exploratory, no gain, dropped - [`stage9/`](stage9/) |
+| 10. Homophilous test | Does LAC's gain hold on homophilous graphs at 0.5-2%? | Done: **not supported** (Cora -5.3, Citeseer -3.0; cause: anchor collapse) - [`stage10/`](stage10/) |
+| 11. M11 / LAMC | One method for every graph type: four views, label-chosen weights, full-budget anchors | Done: **not supported, narrowly** (ahead on 9/9, significant on 6, 7 needed) - [`stage11/`](stage11/) |
+| 12. Confirmation | Fresh seeds, 12 graphs, LAGC, noise, cost, embedding size | Done: **not supported** (ahead on 9/9, significant on 5, worse on none) - [`stage12/`](stage12/) |
+| Final report | Method, theory, all results | [`report/Team08_Final_Report.pdf`](report/Team08_Final_Report.pdf) |
 
 ## Stage 1 at a glance
 
@@ -51,6 +56,14 @@ Pre-registered test of label guidance for feature k-means coarsening. Label-prop
 
 LAC, a general few-label coarsening method, was frozen on development seeds and tested on 9 graphs (sparse, dense, heterophilous), 1/5/20 labels per class, 10 fresh seeds. It has six parts: SVD features, neighbour-based edge weights, separate scales chosen by the labels, seeded k-means anchors, and sparsified super-edges. It beats the best label-free method (feature k-means) clearly on 5 of 8 informative graphs (+2.5 to +16 points, all dense or heterophilous) and is level on citation graphs. The pre-registered rule needed 6 of 8, so the outcome is **inconclusive**. It is weaker under label noise. Details: [`stage8/README.md`](stage8/README.md).
 
+## Stages 9-11 at a glance
+
+Stage 9 tried a label-propagation variant for heterophilous graphs; it gave no gain over LAC and was dropped. Stage 10 tested LAC on homophilous graphs at 0.5-2% of nodes and found it worse than label-free k-means on Cora (-5.3) and Citeseer (-3.0), because its anchor rule collapses to one training example per class when the budget is small (Proposition 3 in the report). Stage 11 built M11 (named LAMC in the report): four feature views computed without forming the dense smoothed matrix, view weights chosen by a leave-one-out test on the labels, and anchors that keep every labelled node in use. It was ahead of the label-free baseline on all 9 informative graphs, significantly on 6; the rule needed 7. The raw result files of Stages 10-11 were lost with a replaced workspace; their code was rebuilt in `stage10/` and `stage11/` and checked against the recorded numbers, and Stage 12 repeats the evaluation on fresh seeds.
+
+## Stage 12 and final result
+
+Pre-registered confirmation of LAMC on fresh seeds (110-119), 12 graphs, 7,200 training runs, against K0, K2, SGBGC, Loukas, LAC, CGC and LAGC. LAMC is ahead of the best label-free method on all 9 informative graphs and significantly worse on none; gains are significant on Amazon-Photo (+12.1), Amazon-Computers (+10.4), Roman-empire (+8.1), WikiCS (+7.1) and Coauthor-CS (+4.8), and small on citation graphs. The pre-registered rule judged the hypothesis **not supported** (PubMed's interval reached -1.15 against a -1 margin; 5 significant gains of 7 needed). LAMC uses 4-5x less memory than the baseline on the large wide-feature graphs but is up to 4.8x slower on graphs with few dense features. Details: [`stage12/README.md`](stage12/README.md); full write-up: [`report/`](report/).
+
 ## Stage 2b at a glance
 
 Stage 2's finding (keeping unlabelled nodes improves SGBGC: Cora +7.2, Citeseer +4.2) was repeated on five graphs the SGBGC paper never used. It does **not** generalise: on Amazon-Photo, Amazon-Computers, WikiCS and Roman-empire, keeping the nodes *hurts* by 6-19 points. SGBGC's distance-only grouping breaks on dense and heterophilous graphs, while SGBGC as released (labelled nodes only) is a strong baseline. Details: [`stage2b/README.md`](stage2b/README.md).
@@ -70,16 +83,22 @@ Pre-registered comparison with CGC (WWW 2025, official code, tuned) on 8 graphs 
 - **stage8/**: Stage 8, the LAC method and its evaluation
 - **stage2b/**: Stage 2b, the keep-unlabelled test on five datasets not in the SGBGC paper
 - **stage7/**: Stage 7, the comparison with condensation (CGC) at very few labels (protocol, log, code, results)
+- **stage9/**: Stage 9, the label-propagation variant for heterophily (exploratory)
+- **stage10/**, **stage11/**: rebuilt code of the homophilous test and of M11/LAMC (raw results lost; see above)
+- **stage12/**: Stage 12, LAMC (`method.py`), the LAGC adapter, the pre-registered protocol, log, code and all raw results
+- **report/**: the final report (PDF and LaTeX source)
 
 ## Key references
 
 - Xia et al., *Graph Coarsening via Supervised Granular-Ball for Scalable Graph Neural Network Training*, AAAI-25. Code: [mxjun17/GBNC](https://github.com/mxjun17/GBNC)
 - Xia et al., *Efficient and Adaptive Graph Coarsening via Granular-ball Computing* (GBGC, unsupervised), [arXiv:2506.19224](https://arxiv.org/abs/2506.19224), 2025
 - Huang et al., *Scaling Up Graph Neural Networks via Graph Coarsening*, KDD 2021
+- Kumar et al., *Optimization Framework for Semi-supervised Attributed Graph Coarsening* (LAGC), UAI 2024
+- Gao et al., *Rethinking and Accelerating Graph Condensation* (CGC), WWW 2025
 
-## Author
+## Authors
 
-Shambhavi ([@Shambhavi-DSAI2006](https://github.com/Shambhavi-DSAI2006))
+Team 8: Shambhavi Srivastava ([@Shambhavi-DSAI2006](https://github.com/Shambhavi-DSAI2006)) and Emmanuel Siyauya. Supervisor: Manoj Kumar, IIT Madras Zanzibar Campus.
 
 ## License
 
