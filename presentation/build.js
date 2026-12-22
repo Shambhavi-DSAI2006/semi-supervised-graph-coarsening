@@ -299,13 +299,12 @@ const cols = [
 ];
 cols.forEach(([h, col, items], i) => {
   const x = 0.5 + i * 4.6;
-  card(s, x, 1.4, 4.4, 2.75, "conclusion card " + (i + 1));
+  card(s, x, 1.4, 4.4, 2.7, "conclusion card " + (i + 1));
   s.addShape(pres.shapes.RECTANGLE, { x, y: 1.4, w: 4.4, h: 0.07, fill: { color: col }, line: { color: col }, objectName: "card top " + (i + 1) });
   txt(s, h, { x: x + 0.25, y: 1.6, w: 3.9, h: 0.35, fontSize: 15, bold: true, color: C.text2 });
-  txt(s, items.map((t, j) => ({ text: t, options: { bullet: true, breakLine: j < items.length - 1 } })), { x: x + 0.25, y: 2.1, w: 3.9, h: 1.95, fontSize: 13, paraSpaceAfter: 8 });
+  txt(s, items.map((t, j) => ({ text: t, options: { bullet: true, breakLine: j < items.length - 1 } })), { x: x + 0.25, y: 2.1, w: 3.9, h: 1.9, fontSize: 13, paraSpaceAfter: 8 });
 });
-txt(s, "Thank you. Questions?", { x: 0.5, y: 4.45, w: 9.0, h: 0.35, fontSize: 16, bold: true, fontFace: "Cambria", color: C.text2, align: "center" });
-s.addNotes("To conclude. A few labels do help coarsening, but only when they keep super-nodes class-pure and pick the right view of the features. LAMC is ahead of the best label-free method on every informative graph and never significantly worse, with gains of 5 to 12 points on dense and heterophilous graphs and four to five times less memory on large ones. The limitations: our strict rule was not met because of small gains on citation graphs, it is slower on graphs with few dense features, and our largest graph has about 34 thousand nodes. Everything, including all 7,200 runs, is in our submission. Thank you.");
+s.addNotes("To conclude. A few labels do help coarsening, but only when they keep super-nodes class-pure and pick the right view of the features. LAMC is ahead of the best label-free method on every informative graph and never significantly worse, with gains of 5 to 12 points on dense and heterophilous graphs and four to five times less memory on large ones. The limitations: our strict rule was not met because of small gains on citation graphs, it is slower on graphs with few dense features, and our largest graph has about 34 thousand nodes. Everything, including all 7,200 runs, is in our submission.");
 
 (async () => {
   await pres.writeFile({ fileName: OUT });
