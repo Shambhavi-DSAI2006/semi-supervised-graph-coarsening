@@ -60,6 +60,17 @@ LAC, a general few-label coarsening method, was frozen on development seeds and 
 
 Stage 9 tried a label-propagation variant for heterophilous graphs; it gave no gain over LAC and was dropped. Stage 10 tested LAC on homophilous graphs at 0.5-2% of nodes and found it worse than label-free k-means on Cora (-5.3) and Citeseer (-3.0), because its anchor rule collapses to one training example per class when the budget is small (Proposition 3 in the report). Stage 11 built M11 (named LAMC in the report): four feature views computed without forming the dense smoothed matrix, view weights chosen by a leave-one-out test on the labels, and anchors that keep every labelled node in use. It was ahead of the label-free baseline on all 9 informative graphs, significantly on 6; the rule needed 7. The raw result files of Stages 10-11 were lost with a replaced workspace; their code was rebuilt in `stage10/` and `stage11/` and checked against the recorded numbers, and Stage 12 repeats the evaluation on fresh seeds.
 
+## Method names
+
+The final report uses descriptive names; the stage folders and raw result files keep the working labels.
+
+| Report name | Working label | What it is |
+|---|---|---|
+| **LAMC** (Label-Anchored Multi-View Coarsening) | M11 (the Stage 11 method) | Our final method |
+| **AnchorKM** | LAC | Our first method (Stage 8): label-anchored k-means on compressed features |
+| **SmoothKM** | K0 | Label-free baseline: k-means on PCA-64 of smoothed features |
+| **SmoothKM+LP** | K2 | SmoothKM with label propagation added to the features |
+
 ## Stage 12 and final result
 
 Pre-registered confirmation of LAMC on fresh seeds (110-119), 12 graphs, 7,200 training runs, against K0, K2, SGBGC, Loukas, LAC, CGC and LAGC. LAMC is ahead of the best label-free method on all 9 informative graphs and significantly worse on none; gains are significant on Amazon-Photo (+12.1), Amazon-Computers (+10.4), Roman-empire (+8.1), WikiCS (+7.1) and Coauthor-CS (+4.8), and small on citation graphs. The pre-registered rule judged the hypothesis **not supported** (PubMed's interval reached -1.15 against a -1 margin; 5 significant gains of 7 needed). LAMC uses 4-5x less memory than the baseline on the large wide-feature graphs but is up to 4.8x slower on graphs with few dense features. Details: [`stage12/README.md`](stage12/README.md); full write-up: [`report/`](report/).

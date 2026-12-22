@@ -176,6 +176,13 @@ for d in DS: L.append(f"| {NAME[d]} | " + " | ".join(f"{bres[(d,b)][0]:+.1f} ± 
 for k_, v in nres.items(): L.append(f"noise {k_}: {v[0]:+.2f} ± {v[1]:.2f}")
 for k_, v in cmed.items(): L.append(f"cost {k_}: {v[0]:.2f} s, {v[1]:.0f} MB")
 for k_, v in dres.items(): L.append(f"dim {k_}: {v[0]:+.2f} ± {v[1]:.2f}")
+import re as _re
+def show_plain(t):  # meaningful display names; raw files keep the internal keys K0, K2, LAC
+    t = _re.sub(r"\bK0-f32\b", "SmoothKM (float32)", t); t = _re.sub(r"\bK0\b", "SmoothKM", t)
+    t = _re.sub(r"\bK2\b", "SmoothKM+LP", t); return _re.sub(r"\bLAC\b", "AnchorKM", t)
+def show_tex(t):
+    t = _re.sub(r"\bK0\b", r"\\SKM{}", t); t = _re.sub(r"\bK2\b", r"\\SKMLP{}", t); return _re.sub(r"\bLAC\b", r"\\AKM{}", t)
+L = [show_plain(x) for x in L]
 open(os.path.join(H, "results", "tables.md"), "w").write("\n".join(L) + "\n")
 print("\n".join(L))
 
@@ -184,7 +191,7 @@ LM = "\\LAMC{}"
 ap = argparse.ArgumentParser(); ap.add_argument("--report"); a = ap.parse_args()
 if a.report:
     T = os.path.join(a.report, "tables"); F_ = os.path.join(a.report, "figures"); os.makedirs(T, exist_ok=True); os.makedirs(F_, exist_ok=True)
-    W = lambda name, txt: open(os.path.join(T, name + ".tex"), "w").write(txt + "\n")
+    W = lambda name, txt: open(os.path.join(T, name + ".tex"), "w").write(show_tex(txt) + "\n")
     ninf = len(INF); n_all = summ["n_main"] + summ["n_noise"] + summ["n_dsens"]
     wins_txt = ", ".join(f"{NAME[d]} {ci(g1[d])[0]:+.1f}" for d in sorted(INF, key=lambda d: -ci(g1[d])[0]) if ci(g1[d])[0] - ci(g1[d])[1] > 0)
     ahead = sum(ci(g1[d])[0] > 0 for d in INF)
@@ -228,7 +235,7 @@ if a.report:
         ax.plot([m - h, m + h], [i, i], color=col, lw=2.2); ax.plot(m, i, "o", color=col, ms=5.5); ax.text(m + h + 0.35, i, f"{m:+.1f}", va="center", fontsize=8)
     ax.set_yticks(range(len(DS))); ax.set_yticklabels([f"{NAME[d]}" + ("" if d in INF else " (uninf.)") for d in DS[::-1]])
     ax.axvline(0, color="#51606F", lw=1); ax.axvline(-1, color="#C0504D", lw=0.8, ls=":")
-    ax.set_xlabel("LAMC $-$ K0 (accuracy points)"); ax.grid(axis="x", color="#E6E9ED", lw=0.6); fig.tight_layout()
+    ax.set_xlabel("LAMC $-$ SmoothKM (accuracy points)"); ax.grid(axis="x", color="#E6E9ED", lw=0.6); fig.tight_layout()
     fig.savefig(os.path.join(F_, "gain_forest.pdf")); fig.savefig(os.path.join(H, "results", "gain_forest.png"), dpi=200); plt.close(fig)
     # main text
     neg_txt = ("It is significantly worse than K0 on no informative dataset." if not sig_neg else

@@ -1,7 +1,7 @@
 \begin{table}[t]\centering\small\setlength{\tabcolsep}{3pt}
 \caption{\LAMC{} minus each method (GCN; mean over sizes and labels; 95\% CI over 10 paired seeds; bold: \LAMC{} significantly better). CGC's graph has one node per label, so it does not depend on the size setting. LAGC was run on Cora and Citeseer only (Appendix~\ref{app:lagc}). Full: the GCN trained on the whole graph with the same labels. $^\dagger$Uninformative.}\label{tab:base}
 \resizebox{\linewidth}{!}{\begin{tabular}{lccccccc}\toprule
- & K2 & SGBGC & Loukas & CGC & LAGC & LAC & Full graph \\\midrule
+ & \SKMLP{} & SGBGC & Loukas & CGC & LAGC & \AKM{} & Full graph \\\midrule
 Cora & -0.3 $\pm$ 2.4 & \textbf{+17.0 $\pm$ 2.3} & \textbf{+17.2 $\pm$ 3.0} & -2.7 $\pm$ 1.2 & \textbf{+30.9 $\pm$ 1.4} & +2.4 $\pm$ 2.9 & -1.1 $\pm$ 2.4 \\
 Citeseer & \textbf{+3.8 $\pm$ 2.3} & \textbf{+8.6 $\pm$ 2.2} & \textbf{+9.5 $\pm$ 2.6} & \textbf{+3.4 $\pm$ 2.5} & \textbf{+13.8 $\pm$ 2.9} & \textbf{+1.6 $\pm$ 1.3} & \textbf{+2.7 $\pm$ 1.9} \\
 PubMed & -1.7 $\pm$ 1.8 & \textbf{+2.7 $\pm$ 1.6} & \textbf{+11.1 $\pm$ 3.0} & +0.2 $\pm$ 1.2 & -- & -0.0 $\pm$ 0.9 & +0.2 $\pm$ 1.9 \\

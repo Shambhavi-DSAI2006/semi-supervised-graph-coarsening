@@ -1,7 +1,7 @@
 \begin{table}[t]\centering\small\setlength{\tabcolsep}{4pt}
-\caption{Coarsening cost: median time (s) / peak extra memory (MB), each run in a fresh process (one thread, 5 labels per class, both sizes, seeds 110--112). K0 here is the float32 version; the original float64 K0 does not fit in 7\,GB on Coauthor-Physics.}\label{tab:cost}
+\caption{Coarsening cost: median time (s) / peak extra memory (MB), each run in a fresh process (one thread, 5 labels per class, both sizes, seeds 110--112). \SKM{} here is the float32 version; the original float64 \SKM{} does not fit in 7\,GB on Coauthor-Physics.}\label{tab:cost}
 \begin{tabular}{lcccccc}\toprule
- & K0 & \LAMC{} & LAC & SGBGC & Loukas & LAGC \\\midrule
+ & \SKM{} & \LAMC{} & \AKM{} & SGBGC & Loukas & LAGC \\\midrule
 Cora & 0.3 / 39 & 0.4 / 40 & 0.2 / 54 & 0.5 / 60 & 1.5 / 82 & 0.8 / 156 \\
 Citeseer & 0.7 / 152 & 0.7 / 48 & 0.4 / 159 & 0.4 / 124 & 1.5 / 162 & 2.4 / 370 \\
 PubMed & 1.8 / 159 & 5.0 / 215 & 2.5 / 269 & 2.7 / 138 & 12.1 / 187 & 68.2 / 4,450 \\

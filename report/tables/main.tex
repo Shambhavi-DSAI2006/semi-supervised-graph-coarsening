@@ -1,7 +1,7 @@
 \begin{table}[t]\centering\small\setlength{\tabcolsep}{4pt}
-\caption{Main result (Stage 12, seeds 110--119). Accuracy (\%) of K0 and \LAMC{} averaged over sizes $\{2\%,0.5\%\}$, labels $\{1,5,20\}$ and GCN + GraphSAGE; gain \LAMC{} $-$ K0 per label budget and overall, with 95\% CI over 10 paired seeds; bold: CI above 0; Holm-adjusted $t$-test $p$ for the overall gain. $^\dagger$Uninformative.}\label{tab:main}
+\caption{Main result (Stage 12, seeds 110--119). Accuracy (\%) of \SKM{} and \LAMC{} averaged over sizes $\{2\%,0.5\%\}$, labels $\{1,5,20\}$ and GCN + GraphSAGE; gain \LAMC{} $-$ \SKM{} per label budget and overall, with 95\% CI over 10 paired seeds; bold: CI above 0; Holm-adjusted $t$-test $p$ for the overall gain. $^\dagger$Uninformative.}\label{tab:main}
 \fitbox{\begin{tabular}{lrr cccc r}\toprule
- & K0 & \LAMC{} & 1 label/class & 5 labels/class & 20 labels/class & Overall & Holm $p$ \\\midrule
+ & \SKM{} & \LAMC{} & 1 label/class & 5 labels/class & 20 labels/class & Overall & Holm $p$ \\\midrule
 Cora & 60.7 & 61.8 & +0.0 $\pm$ 2.7 & +2.0 $\pm$ 3.7 & +1.1 $\pm$ 2.7 & +1.1 $\pm$ 2.0 & 1 \\
 Citeseer & 55.6 & 57.5 & +2.7 $\pm$ 4.6 & +1.2 $\pm$ 2.1 & +1.8 $\pm$ 2.1 & +1.9 $\pm$ 1.9 & 0.26 \\
 PubMed & 66.5 & 66.6 & -0.5 $\pm$ 2.0 & -0.2 $\pm$ 1.9 & +1.1 $\pm$ 1.9 & +0.1 $\pm$ 1.3 & 1 \\
