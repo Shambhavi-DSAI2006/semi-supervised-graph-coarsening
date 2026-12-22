@@ -229,7 +229,7 @@ if a.report:
     # forest figure
     import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
     plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 8.5, "axes.spines.top": False, "axes.spines.right": False, "pdf.fonttype": 42})
-    fig, ax = plt.subplots(figsize=(7.0, 0.28 * len(DS) + 0.8))
+    fig, ax = plt.subplots(figsize=(7.0, 0.19 * len(DS) + 0.75))
     for i, d in enumerate(DS[::-1]):
         m, h = ci(g1[d]); inf_ = d in INF; col = "#2A7F7A" if (inf_ and m - h > 0) else ("#C0504D" if (inf_ and m + h < 0) else ("#8A96A3" if inf_ else "#D0D6DD"))
         ax.plot([m - h, m + h], [i, i], color=col, lw=2.2); ax.plot(m, i, "o", color=col, ms=5.5); ax.text(m + h + 0.35, i, f"{m:+.1f}", va="center", fontsize=8)

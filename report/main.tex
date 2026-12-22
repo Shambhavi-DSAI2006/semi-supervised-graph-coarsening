@@ -59,7 +59,9 @@
 \setcounter{totalnumber}{6}
 
 
-\usetikzlibrary{arrows.meta,fit,positioning,calc}
+\usetikzlibrary{arrows.meta,fit,positioning,calc,decorations.pathreplacing}
+\definecolor{lamcNavy}{HTML}{1F3A5F}\definecolor{lamcTeal}{HTML}{2A7F7A}\definecolor{lamcCoral}{HTML}{C0504D}\definecolor{lamcTint}{HTML}{EEF2F6}
+\definecolor{lamcGold}{HTML}{C9A227}\definecolor{lamcPurple}{HTML}{7B5EA7}\definecolor{lamcSlate}{HTML}{51606F}\definecolor{lamcGreen}{HTML}{6A994E}
 
 \hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
 
@@ -95,7 +97,7 @@
 \maketitle
 
 \begin{abstract}
-Graph coarsening shrinks a graph before training a graph neural network (GNN) so that training is cheap. Recent supervised coarsening methods use node labels to keep classes apart, but they assume that most nodes are labelled: the supervised granular-ball method SGBGC uses the labels of about 80\% of the nodes, and the released code of the label-aware method LAGC effectively uses the labels of almost every node. We study the realistic regime of 1--20 labels per class and ask whether a few labels can still make coarsening better than the best label-free method, on sparse, dense, homophilous and heterophilous graphs alike. Through a sequence of pre-registered experiments we show that naive uses of few labels do not help, identify why, and propose \LAMC{} (Label-Anchored Multi-View Coarsening), a training-free and tuning-free method. \LAMC{} builds four feature views of every node (its own features, one- and two-hop averages, and a high-pass view that captures how a node differs from its neighbourhood), weighs them with a leave-one-out test on the few labels, and runs k-means in which labelled nodes are fixed, class-pure anchors that may use the whole budget. A matrix-free randomized SVD computes the smoothed views without ever forming the $n\times F$ smoothed feature matrix, giving $O(q\,d\,(\nnz(X)+m))$ time and $O((n+F)d+m+\nnz(X))$ memory. In a pre-registered confirmatory study on \textbf{12 datasets}, fresh seeds and \textbf{\NRUNS{} training runs}, \LAMC{} \MAINRESULT{} The gains reach $+12$ points on dense co-purchase graphs and $+8$ on heterophilous Roman-empire, but are small on sparse citation graphs, so our strict pre-registered rule judged the overall hypothesis \emph{not supported}. \LAMC{} is significantly more accurate than Loukas' coarsening on all 9 informative datasets, than SGBGC on 7 and than LAGC on both graphs where LAGC fits in memory; it stays ahead of the label-free baseline on average under 20\% label or edge noise; and it needs 4--5$\times$ less memory than that baseline on the large wide-feature graphs, although it is up to 4.8$\times$ slower on graphs with few, dense features.
+Graph coarsening shrinks a graph so that a graph neural network (GNN) can be trained cheaply. Supervised coarsening methods use node labels to keep classes apart, but they assume labels are plentiful: SGBGC uses the labels of about 80\% of the nodes, and the released code of LAGC uses almost all of them. We study the realistic regime of 1--20 labels per class, on sparse, dense, homophilous and heterophilous graphs. We propose \LAMC{} (Label-Anchored Multi-View Coarsening), a training-free and tuning-free method that describes every node by four feature views, lets the few labels weigh the views, and runs k-means with the labelled nodes as fixed, class-pure anchors. A matrix-free randomized SVD computes the smoothed views without forming them, giving time and memory linear in the number of edges and non-zero features. We prove that the anchors keep every super-node class-pure and turn as many labels into training examples as the budget allows, whereas a half-budget rule collapses each class to one example. In a pre-registered study on \textbf{12 datasets} with \textbf{\NRUNS{} training runs}, \LAMC{} \MAINRESULT{} Gains reach $+12$ points on dense graphs and $+8$ on heterophilous Roman-empire but are small on citation graphs, so our strict pre-registered rule judged the hypothesis \emph{not supported}. \LAMC{} uses 4--5$\times$ less memory than the label-free baseline on large wide-feature graphs, but is up to 4.8$\times$ slower on graphs with few, dense features.
 \end{abstract}
 
 \section{Introduction}
@@ -128,15 +130,8 @@ with model selection on validation nodes of the original graph. \emph{The number
 
 \begin{figure}[t]
 \centering
-\begin{tikzpicture}[font=\footnotesize, box/.style={draw=black!55, rounded corners=2pt, fill=#1, minimum height=12mm, text width=21mm, align=center}, >={Stealth[length=2mm]}]
-\node[box=blue!6] (in) {Graph $G$, features $X$, few labels $\mathcal L$};
-\node[box=teal!10, right=2.5mm of in] (v) {\textbf{1. Four views}\\$X,\ SX,$\\$S^2X,\ (I{-}S)X$\\matrix-free rSVD};
-\node[box=teal!10, right=2.5mm of v] (w) {\textbf{2. View weights}\\leave-one-out test on $\mathcal L$};
-\node[box=teal!10, right=2.5mm of w] (a) {\textbf{3. Anchored k-means}\\class-pure anchors, full budget};
-\node[box=teal!10, right=2.5mm of a] (c) {\textbf{4. Coarse graph}\\top-10 super-edges};
-\draw[->] (in) -- (v); \draw[->] (v) -- (w); \draw[->] (w) -- (a); \draw[->] (a) -- (c);
-\end{tikzpicture}
-\caption{\LAMC{} pipeline. No step trains a model and no hyperparameter is tuned per dataset.}
+\resizebox{\linewidth}{!}{\input{figures/pipeline}}
+\caption{\LAMC{} in four steps. (a) A graph in which only a few nodes are labelled (teal and coral). (b) Each node is described by four views; the labels set each view's weight (shown: the mean weights on Coauthor-CS). (c) Labelled nodes are fixed centres of k-means, so no group mixes two classes. (d) The groups become super-nodes, and the GNN trains on the labelled ones. No step trains a model, and no setting is tuned per dataset.}
 \label{fig:pipeline}
 \end{figure}
 
@@ -154,7 +149,7 @@ a_h=\frac1\ell\sum_{i\in\mathcal L}\mathbb 1\big[\hat y^{\,h}_i=y_i\big],\label{
 w_h=\frac{\max(a_h-1/C,\,0)^2+\epsilon}{\sum_{h'}\big(\max(a_{h'}-1/C,\,0)^2+\epsilon\big)},\qquad
 E=\big[\sqrt{w_0}\,\bar Z_0,\;\sqrt{w_1}\,\bar Z_1,\;\sqrt{w_2}\,\bar Z_2,\;\sqrt{w_3}\,\bar Z_3\big]\in\R^{n\times4d},\label{eq:weights}
 \end{gather}
-with $\epsilon=10^{-4}$. Squaring the excess makes a view that is barely above chance count little. With one label per class the test is impossible, and the weights fall back to a label-free rule driven by feature homophily across edges (Appendix~\ref{app:impl}). On heterophilous Roman-empire the own-feature view receives about 0.55 of the weight; on Cora the two-hop view receives about 0.5.
+with $\epsilon=10^{-4}$. Squaring the excess makes a view that is barely above chance count little. With one label per class the test is impossible, and the weights fall back to a label-free rule driven by feature homophily across edges (Appendix~\ref{app:impl}). Figure~\ref{fig:viewcost}(a) shows the outcome: on homophilous graphs the smoothed views take most of the weight (two-hop 0.50 on Cora), while on heterophilous Roman-empire the own-feature and high-pass views take 0.40 and 0.37.
 
 \paragraph{Step 3: anchored k-means with the whole budget.} When every class has at least two labels, labelled nodes become fixed groups (\emph{anchors}). With $a=\min(\ell,k)$ anchor slots, class $c$ receives
 \begin{equation}\label{eq:alloc}
@@ -210,7 +205,16 @@ With $t$ k-means iterations, \LAMC{} runs in $O\big(q\,p\,(\nnz(X)+m)+q\,(n+F)\,
 \begin{proof}
 Sum Proposition~\ref{prop:rsvd} over the four views; the leave-one-out test costs $O(\ell\,C\,d)$; k-means on the $4d$-dimensional embedding costs $O(nkdt)$; the coarse graph costs $O(m+\nnz(X))$ because $P^\top AP$ and $P^\top X$ are sparse products. For \SKM{}, $\hat S^2X$ is dense with $nF$ entries, each propagation costs $O(mF)$, and PCA to $d$ dimensions costs $O(nFd)$.
 \end{proof}
-\noindent The comparison predicts the measured costs in Section~\ref{sec:cost}. When features are wide and sparse ($\nnz(X)\ll nF$, e.g.\ Coauthor-CS with $F=6{,}805$), \LAMC{} avoids the $nF$ term and is lighter. When $F$ is a few hundred and $X$ is dense, $nF$ is small, the constant $4\times 2(q+1)p$ of the four views dominates, and \SKM{} is faster.
+\noindent The comparison predicts the measured costs in Section~\ref{sec:cost}. When features are wide and sparse ($\nnz(X)\ll nF$, e.g.\ Coauthor-CS with $F=6{,}805$), \LAMC{} avoids the $nF$ term and is lighter. When $F$ is a few hundred and $X$ is dense, $nF$ is small, the constant $4\times 2(q+1)p$ of the four views dominates, and \SKM{} is faster. Table~\ref{tab:complexity} summarises the comparison.
+
+\begin{table}[t]\centering\small\setlength{\tabcolsep}{5pt}
+\caption{Asymptotic cost of the coarsening step ($p=d+10$, $t$ k-means iterations, $T$ LAGC iterations). LAGC's row follows from its dense $n\times n$ matrices; it needed 4.3\,GB on PubMed.}\label{tab:complexity}
+\fitbox{\begin{tabular}{lllc}\toprule
+Method & Time & Memory & Labels used\\\midrule
+\SKM{} & $O(mF+nFd+nkdt)$ & $\Theta(nF)$ & none\\
+\LAMC{} & $O\big(q\,p\,(\nnz(X)+m)+q\,(n+F)\,p^2+nkdt\big)$ & $O\big((n+F)p+nd+m+\nnz(X)\big)$ & few\\
+LAGC & $O(T\,n^2k)$ & $\Theta(n^2)$ & many\\\bottomrule
+\end{tabular}}\end{table}
 
 \begin{proposition}[Anchors]\label{prop:anchor}
 Assume every class has at least two labels, $k\ge C$, and within-class k-means returns non-empty groups.
@@ -221,7 +225,14 @@ Assume every class has at least two labels, $k\ge C$, and within-class k-means r
 \begin{proof}
 (a) Anchors are built within a class, and anchored k-means never moves a labelled node out of its anchor; unlabelled nodes carry no label. (b) If $\ell\le k$ every labelled node is an anchor. Otherwise~\eqref{eq:alloc} adds slots until at least $a=k$ are used (the cap $s_c\le\ell_c$ never binds first, since $\sum_c\ell_c=\ell>k$), each slot receives a non-empty group, and each group is a distinct super-node with a label. (c) Each class receives $\max(1,\lfloor a\ell_c/\ell\rfloor)\le 1+a\ell_c/\ell$ slots; summing gives at most $C+a$. If $a\max_c\ell_c<\ell$, every floor is $0$ and every class gets exactly one slot, so all its labelled nodes share one super-node.
 \end{proof}
-\noindent For Cora at 0.5\% ($k=13$, $C=7$, five labels per class, $\ell=35$), \AKM{} has $a=6$ and $6\cdot5<35$, so it trains on 7 examples; \LAMC{} trains on 13, and label-free \SKM{} happened to keep 9--12. This is the mechanism behind \AKM{}'s losses in Stage~10 (Section~\ref{sec:path}).
+\noindent For Cora at 0.5\% ($k=13$, $C=7$, five labels per class, $\ell=35$), \AKM{} has $a=6$ and $6\cdot5<35$, so it trains on 7 examples; \LAMC{} trains on 13, and label-free \SKM{} happened to keep 9--12. This is the mechanism behind \AKM{}'s losses in Stage~10 (Section~\ref{sec:path}), illustrated in Figure~\ref{fig:collapse}.
+
+\begin{figure}[t]
+\centering
+\resizebox{0.9\linewidth}{!}{\input{figures/collapse}}
+\caption{Proposition~\ref{prop:anchor} on Cora at 0.5\% ($k=13$ super-nodes, $C=7$ classes, 5 labels per class). Each box is a super-node, coloured by the class of its labelled members. \AKM{}'s half-budget rule merges all labels of a class into one super-node, so the GNN sees 7 training examples; \LAMC{}'s largest-remainder rule~\eqref{eq:alloc} gives six classes two slots and one class one slot, and every slot is a training example.}
+\label{fig:collapse}
+\end{figure}
 
 \begin{remark}[Why a high-pass view]
 If features are $X=Y_{\mathrm{cls}}+B+\mathcal E$ with a class component, noise, and a neighbourhood-shared nuisance $B$ satisfying $SB=B$ (for example, a context shared by connected nodes), then $(I-S)X=(I-S)(Y_{\mathrm{cls}}+\mathcal E)$ removes the nuisance exactly, while $SX$ and $S^2X$ keep it and average the class component over neighbours of other classes. On homophilous graphs $(I-S)Y_{\mathrm{cls}}\approx0$, and the leave-one-out weights give the view little weight.
@@ -241,9 +252,7 @@ paired by seed; Holm-adjusted $t$-tests and Wilcoxon tests are in Appendix~\ref{
 \end{equation}
 and the method is supported only if both hold. Uninformative datasets are reported but excluded from the rules.
 
-\paragraph{Datasets and baselines.} Table~\ref{tab:data} lists the 12 datasets: sparse citation graphs~\cite{sen2008collective,yang2016planetoid}, wide-feature co-author graphs and dense co-purchase graphs~\cite{shchur2018pitfalls}, WikiCS~\cite{mernyei2020wikics}, and four heterophilous graphs~\cite{platonov2023critical}. Baselines: \textbf{SmoothKM}, the strongest label-free method we found: k-means on the PCA-64 of the smoothed features $\hat S^2X$ (called K0 in our progress presentations; float32, which is statistically indistinguishable from float64 and is the only version that fits in memory on Physics); \textbf{SmoothKM+LP}, SmoothKM with label propagation added to the features (K2 in our presentations); \textbf{Loukas}~\cite{loukas2019graph}; \textbf{SGBGC}~\cite{xia2025sgbgc} (released code); \textbf{CGC}~\cite{gao2025cgc} (validation-tuned, at its maximum size of one node per label); \textbf{LAGC}~\cite{kumar2024lagc} (official update rule and published tuned parameters, with only our training labels; Appendix~\ref{app:lagc}); our earlier \textbf{\AKM{}}; and the full graph.
-
-\input{tables/datasets}
+\paragraph{Datasets and baselines.} We use 12 datasets (statistics in Table~\ref{tab:data}, Appendix~\ref{app:full}): sparse citation graphs~\cite{sen2008collective,yang2016planetoid}, wide-feature co-author graphs and dense co-purchase graphs~\cite{shchur2018pitfalls}, WikiCS~\cite{mernyei2020wikics}, and four heterophilous graphs~\cite{platonov2023critical}. Baselines: \textbf{SmoothKM}, the strongest label-free method we found: k-means on the PCA-64 of the smoothed features $\hat S^2X$ (called K0 in our progress presentations; float32, which is statistically indistinguishable from float64 and is the only version that fits in memory on Physics); \textbf{SmoothKM+LP}, SmoothKM with label propagation added to the features (K2 in our presentations); \textbf{Loukas}~\cite{loukas2019graph}; \textbf{SGBGC}~\cite{xia2025sgbgc} (released code); \textbf{CGC}~\cite{gao2025cgc} (validation-tuned, at its maximum size of one node per label); \textbf{LAGC}~\cite{kumar2024lagc} (official update rule and published tuned parameters, with only our training labels; Appendix~\ref{app:lagc}); our earlier \textbf{\AKM{}}; and the full graph.
 
 \paragraph{Main result.} \input{tables/main_text}
 
@@ -251,7 +260,7 @@ and the method is supported only if both hold. Uninformative datasets are report
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.92\linewidth]{figures/gain_forest.pdf}
+\includegraphics[width=0.86\linewidth]{figures/gain_forest.pdf}
 \caption{\LAMC{} $-$ \SKM{} on every dataset (Stage 12, fresh seeds 110--119). Dot: mean over sizes $\{2\%,0.5\%\}$, labels $\{1,5,20\}$ per class and GCN + GraphSAGE; line: 95\% CI over 10 paired seeds. Teal: CI above 0. Dotted: the $-1$ non-inferiority margin. Pale: uninformative datasets.}
 \label{fig:forest}
 \end{figure}
@@ -262,13 +271,26 @@ and the method is supported only if both hold. Uninformative datasets are report
 
 \paragraph{Robustness to noise.} \input{tables/noise_text}
 
-\paragraph{Cost.}\label{sec:cost} \input{tables/cost_text}
+\paragraph{Cost.}\label{sec:cost} \input{tables/cost_text} Figure~\ref{fig:viewcost}(b) shows the ratios; absolute times and memory for every method are in Table~\ref{tab:cost} (Appendix~\ref{app:full}).
 
-\input{tables/cost}
+\begin{figure}[t]
+\centering
+\begin{subfigure}[t]{0.49\linewidth}\centering\includegraphics[width=\linewidth]{figures/view_weights.pdf}\caption{View weights $w_h$ chosen by the labels}\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\linewidth}\centering\includegraphics[width=\linewidth]{figures/cost_ratio.pdf}\caption{Cost of \LAMC{} relative to \SKM{}}\end{subfigure}
+\caption{(a) Mean view weights over seeds 110--112 at 5 and 20 labels per class on the informative datasets: smoothed views dominate on homophilous graphs, and own and high-pass views on heterophilous Roman-empire. (b) Median time (circles) and peak extra memory (squares) of \LAMC{} divided by those of \SKM{}, each run in a fresh process; left of 1 means \LAMC{} is cheaper.}
+\label{fig:viewcost}
+\end{figure}
 
 \paragraph{Sensitivity to the embedding size.} \input{tables/dsens_text} No other size is significantly worse than $d=64$; $d=128$ is significantly better on Cora only, so $d=64$ is a safe default but not always the best one.
 
-\paragraph{How we got here.}\label{sec:path} \LAMC{} is the end point of twelve stages (Appendix~\ref{app:path}). SGBGC's results reproduce only with labels on about 80\% of the nodes; with few labels, keeping its discarded unlabelled nodes gains 4--7 points on Cora and Citeseer but \emph{loses} 6--19 on Amazon-Photo, Amazon-Computers, WikiCS and Roman-empire. Oracle labels, label separation and label propagation did not reliably beat \SKM{}. \AKM{} (Stage 8) gained $+8.6$ to $+16.0$ on dense and heterophilous graphs but lost to \SKM{} on Cora ($-5.3$) and Citeseer ($-3.0$) under tight budgets (Stage 10); in 300 paired runs, keeping fewer labelled super-nodes than \SKM{} meant $-5.0$ points ($\rho=0.37$, $p<10^{-10}$), which is Proposition~\ref{prop:anchor}(c) at work. \LAMC{} (Stage 11; working label M11) fixed this and was ahead on all 9 informative datasets, significantly on 6, but missed the pre-registered rule on PubMed ($\mathrm{lo}=-1.03$). Stage 12, reported above, replicated that pattern on fresh seeds.
+\paragraph{How we got here.}\label{sec:path} \LAMC{} is the end point of twelve stages (Figure~\ref{fig:timeline}; details in Appendix~\ref{app:path}). The key turn was Stage~10: \AKM{} lost to \SKM{} on Cora ($-5.3$) and Citeseer ($-3.0$), and in 300 paired runs keeping fewer labelled super-nodes than \SKM{} meant $-5.0$ points ($\rho=0.37$, $p<10^{-10}$), which is Proposition~\ref{prop:anchor}(c) at work. \LAMC{} (working label M11) fixed this; Stage~11 and the Stage~12 replication above found the same pattern.
+
+\begin{figure}[t]
+\centering
+\resizebox{\linewidth}{!}{\input{figures/timeline}}
+\caption{The research path. Every test stage had a written protocol before its first run; method design used development seeds only.}
+\label{fig:timeline}
+\end{figure}
 
 \section{Discussion}
 \paragraph{What the evidence supports.} \input{tables/discussion_text} Two pre-registered replications (Stages 11 and 12) failed the same rule for the same reason: our margin of one point is tighter than the seed-to-seed spread on PubMed, and the 70\% threshold for significant gains is not met because citation graphs give little room above \SKM{}. We report the verdict as registered rather than relaxing the rule after seeing the data. The evidence supports a narrower claim: \LAMC{} is a safe replacement for label-free coarsening on every informative graph we tested and a large improvement on dense and heterophilous graphs.
@@ -320,6 +342,8 @@ The appendix gives the research path stage by stage (\ref{app:path}), implementa
 \clearpage
 \appendix
 \section{Research path, stage by stage}\label{app:path}
+SGBGC's results reproduce only with labels on about 80\% of the nodes; with few labels, keeping its discarded unlabelled nodes gains 4--7 points on Cora and Citeseer but \emph{loses} 6--19 on Amazon-Photo, Amazon-Computers, WikiCS and Roman-empire. Oracle labels, label separation and label propagation did not reliably beat \SKM{}. \AKM{} (Stage 8) gained $+8.6$ to $+16.0$ on dense and heterophilous graphs but lost under tight budgets on citation graphs (Stage 10). \LAMC{} (Stage 11) was ahead on all 9 informative datasets, significantly on 6, but missed the pre-registered rule on PubMed ($\mathrm{lo}=-1.03$); Stage 12 replicated this on fresh seeds. Table~\ref{tab:path} lists every stage.
+
 \input{tables/path}
 
 \section{Implementation details}\label{app:impl}
@@ -330,6 +354,8 @@ The appendix gives the research path stage by stage (\ref{app:path}), implementa
 {\sloppy\input{tables/lagc}\par}
 
 \section{Full results}\label{app:full}
+\input{tables/datasets}
+\input{tables/cost}
 \input{tables/full}
 
 \end{document}

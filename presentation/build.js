@@ -127,7 +127,7 @@ s = newSlide(sections[1]);
 T(s, "LAMC in four steps", "Training-free and tuning-free: linear algebra plus k-means, the same settings on every graph");
 const ms = [
   ["Four views", "Own features X, one- and two-hop averages SX, S²X, and high-pass (I−S)X", "Randomized SVD by sparse products only: the big smoothed matrix is never built"],
-  ["Label-chosen weights", "Score each view: hide each labelled node, classify it by nearest class mean", "Roman-empire: own features get 0.55; Cora: two-hop view gets 0.5"],
+  ["Label-chosen weights", "Score each view: hide each labelled node, classify it by nearest class mean", "Roman-empire: own 0.40 + high-pass 0.37; Cora: two-hop view 0.50"],
   ["Anchored k-means", "Labelled nodes are fixed centres that may use the whole budget", "No super-node mixes two classes; every label stays a training example"],
   ["Coarse graph", "Super-edges PᵀAP, keep each node's 10 strongest; features = member mean", "GNN trains on labelled super-nodes, tested on the full graph"],
 ];

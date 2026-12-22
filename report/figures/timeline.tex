@@ -1,0 +1,17 @@
+% Research path: twelve stages, six milestones
+\begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize]
+\def\W{2.62}
+\draw[black!25,line width=1.2pt] (0.5*\W,0) -- (5.5*\W,0);
+\foreach \i/\st/\nm/\res/\col in {
+  0/Stage 1/Reproduce SGBGC/{holds only with\\ $\sim$80\% labels}/lamcNavy,
+  1/Stages 2--7/Simple label ideas/{no reliable gain\\ over \SKM{}}/lamcNavy,
+  2/Stage 8/\AKM{}/{$+9$ to $+16$ on\\ dense graphs}/lamcNavy,
+  3/Stage 10/Homophilous test/{\AKM{} fails:\\ anchor collapse}/lamcCoral,
+  4/Stage 11/\LAMC{}/{fixes the cause;\\ every graph type}/lamcTeal,
+  5/Stage 12/Confirmation/{fresh seeds, 12 graphs,\\ 7{,}200 runs}/lamcTeal}{
+  \node[circle,fill=\col,text=white,minimum size=4.6mm,inner sep=0pt,font=\scriptsize\bfseries] at ({(\i+0.5)*\W},0) {\the\numexpr\i+1\relax};
+  \node[text=black!55,font=\tiny] at ({(\i+0.5)*\W},0.42) {\st};
+  \node[font=\scriptsize\bfseries,text=lamcNavy] at ({(\i+0.5)*\W},-0.42) {\nm};
+  \node[align=center,text=black!75,font=\tiny] at ({(\i+0.5)*\W},-0.86) {\res};
+}
+\end{tikzpicture}

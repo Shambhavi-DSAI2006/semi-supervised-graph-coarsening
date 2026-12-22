@@ -1,0 +1,108 @@
+{
+ "view_weights_mean": {
+  "Cora": [
+   0.14,
+   0.35,
+   0.5,
+   0.0
+  ],
+  "Citeseer": [
+   0.23,
+   0.36,
+   0.39,
+   0.02
+  ],
+  "PubMed": [
+   0.29,
+   0.29,
+   0.35,
+   0.07
+  ],
+  "Coauthor-CS": [
+   0.3,
+   0.35,
+   0.34,
+   0.01
+  ],
+  "Coauthor-Physics": [
+   0.32,
+   0.34,
+   0.34,
+   0.0
+  ],
+  "Amazon-Photo": [
+   0.24,
+   0.37,
+   0.37,
+   0.01
+  ],
+  "Amazon-Computers": [
+   0.2,
+   0.39,
+   0.4,
+   0.01
+  ],
+  "WikiCS": [
+   0.23,
+   0.36,
+   0.38,
+   0.03
+  ],
+  "Roman-empire": [
+   0.4,
+   0.12,
+   0.12,
+   0.37
+  ]
+ },
+ "cost_ratio_time_mem": {
+  "Cora": [
+   1.44,
+   1.03
+  ],
+  "Citeseer": [
+   0.99,
+   0.31
+  ],
+  "PubMed": [
+   2.78,
+   1.35
+  ],
+  "Coauthor-CS": [
+   0.73,
+   0.23
+  ],
+  "Coauthor-Physics": [
+   0.71,
+   0.19
+  ],
+  "Amazon-Photo": [
+   4.81,
+   1.46
+  ],
+  "Amazon-Computers": [
+   4.52,
+   2.49
+  ],
+  "WikiCS": [
+   4.02,
+   3.24
+  ],
+  "Roman-empire": [
+   2.73,
+   3.94
+  ],
+  "Amazon-ratings": [
+   3.03,
+   3.58
+  ],
+  "Squirrel-filtered": [
+   1.14,
+   0.66
+  ],
+  "Actor": [
+   1.63,
+   1.15
+  ]
+ }
+}

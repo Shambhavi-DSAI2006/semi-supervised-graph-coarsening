@@ -1,0 +1,16 @@
+% Anchor collapse (Proposition 3): Cora at 0.5%, k = 13 super-nodes, C = 7 classes, 5 labels per class
+\begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize,
+  sl/.style={minimum width=0.62cm,minimum height=0.46cm,inner sep=0pt,draw=white,line width=0.8pt,text=white,font=\tiny\bfseries},
+  emp/.style={sl,fill=black!8,text=black!40}]
+\def\cls{{"lamcNavy","lamcTeal","lamcCoral","lamcGold","lamcPurple","lamcSlate","lamcGreen"}}
+\node[anchor=east,align=right] at (-0.45,0.9) {\textbf{\AKM{}}\\ half-budget anchors};
+\node[anchor=east,align=right] at (-0.45,0) {\textbf{\LAMC{}}\\ full-budget anchors};
+% AnchorKM: every class collapses to one super-node, 6 slots stay unlabelled
+\foreach \i in {0,...,6}{ \pgfmathsetmacro{\c}{\cls[\i]} \node[sl,fill=\c] at (\i*0.64,0.9) {$c_{\the\numexpr\i+1\relax}$}; }
+\foreach \i in {7,...,12}{ \node[emp] at (\i*0.64,0.9) {--}; }
+% LAMC: largest remainder gives six classes two slots and one class one slot
+\foreach \i/\k in {0/0,1/0,2/1,3/1,4/2,5/2,6/3,7/3,8/4,9/4,10/5,11/5,12/6}{ \pgfmathsetmacro{\c}{\cls[\k]} \node[sl,fill=\c] at (\i*0.64,0) {$c_{\the\numexpr\k+1\relax}$}; }
+\node[anchor=west,align=left] at (8.25,0.9) {\textbf{7} training examples};
+\node[anchor=west,align=left] at (8.25,0) {\textbf{13} training examples};
+\draw[decorate,decoration={brace,amplitude=3pt,mirror},black!45] (-0.31,-0.32) -- (7.99,-0.32) node[midway,below=3pt,text=black!60] {$k=13$ super-nodes};
+\end{tikzpicture}
